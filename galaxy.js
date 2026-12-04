@@ -47,6 +47,15 @@ function stockData(d, mk) {
   return { idx, date: String(d.data_date || "").slice(5).replace("-", "/") + " CLOSE", src: mk === "TW" ? "台股" : "美股", when: `資料日 ${String(d.data_date || "").slice(5).replace("-", "/")} 收盤`, list, groups: secs.length > 6 ? [...top, "其他"] : top, cur: mk === "US" ? "$" : "", unit: mk === "TW" ? " 元" : "", chLab: "今日" };
 }
 const MODES = { tw: ["台股", "台股銀河"], us: ["美股", "美股銀河"], cr: ["幣圈", "幣圈銀河"] };
+// 三個市場各一種星系：台股＝金色核心的族群旋臂；美股＝冰藍色、中間一條棒狀結構的寬鬆旋臂；幣圈＝洋紅紫、捲得很緊的漩渦
+const THEMES = {
+  tw: { pitch: 0.42, arms: 0, bar: 0, spread: 1, dust: ["#ffd9a8", "#5ec8ff", "#2f5bff", "#9b7bff"], neb: ["#1d4dff", "#0fb4c8"], gold: [1, 0.72, 0.25], cool: [0.1, 0.7, 1], ring: [1.25, 0.85, 0.5], acc: "#ffcf6e",
+    disk: ["vec3(1.0,0.90,0.75)*1.5", "vec3(1.0,0.52,0.12)*1.2", "vec3(0.55,0.10,0.02)*0.6"] },
+  us: { pitch: 0.24, arms: 0, bar: 0.22, spread: 1.5, dust: ["#f4f7ff", "#9cc8ff", "#4a63ff", "#e9a6ff"], neb: ["#3d5cff", "#7a8cff"], gold: [0.95, 0.95, 1], cool: [0.35, 0.6, 1], ring: [0.85, 1.0, 1.35], acc: "#a9ccff",
+    disk: ["vec3(0.85,0.95,1.0)*1.5", "vec3(0.40,0.65,1.0)*1.2", "vec3(0.10,0.15,0.55)*0.6"] },
+  cr: { pitch: 0.78, arms: 3, bar: 0, spread: 1.25, dust: ["#ffc2e6", "#c86bff", "#5a24ff", "#ff9a3c"], neb: ["#7a1dff", "#ff2fb4"], gold: [1, 0.55, 0.15], cool: [0.85, 0.25, 1], ring: [1.35, 0.6, 1.1], acc: "#ff7ad9",
+    disk: ["vec3(1.0,0.85,0.95)*1.5", "vec3(1.0,0.25,0.70)*1.2", "vec3(0.35,0.05,0.60)*0.6"] },
+};
 
 /* ───────── 工具 ───────── */
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -64,12 +73,12 @@ const CSS = `
 .gxroot{position:absolute;inset:0;background:#000;color:#d6e6f3;overflow:hidden;-webkit-user-select:none;user-select:none;font-family:"Noto Sans TC",-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
 .gxroot canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
 .gxroot .u{color:#ff5a64}.gxroot .d{color:#35d08a}.gxroot .y{color:#f2bf1e}
-.gxroot .gxfr i{position:absolute;width:12px;height:12px;border:0 solid rgba(200,225,245,.55);pointer-events:none}
+.gxroot .gxfr i{position:absolute;width:12px;height:12px;border:0 solid var(--gxacc,rgba(200,225,245,.55));opacity:.6;pointer-events:none}
 .gxroot .gxfr i:nth-child(1){left:8px;top:8px;border-width:1px 0 0 1px}.gxroot .gxfr i:nth-child(2){right:8px;top:8px;border-width:1px 1px 0 0}
 .gxroot .gxfr i:nth-child(3){left:8px;bottom:8px;border-width:0 0 1px 1px}.gxroot .gxfr i:nth-child(4){right:8px;bottom:8px;border-width:0 1px 1px 0}
 .gxroot .gxhud{position:absolute;left:16px;right:16px;top:14px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;font-family:Jost,"Noto Sans TC",sans-serif}
 .gxroot .gxhud .l{display:flex;flex-direction:column;gap:3px}
-.gxroot .gxhud small{font-size:9.5px;letter-spacing:.24em;color:#6c879f;line-height:1}
+.gxroot .gxhud small{font-size:9.5px;letter-spacing:.24em;color:var(--gxacc,#6c879f);opacity:.85;line-height:1}
 .gxroot .gxhud b{font-weight:500;font-size:17px;color:#fff;letter-spacing:.02em;line-height:1;font-variant-numeric:tabular-nums lining-nums}
 .gxroot .gxhud b em{font-style:normal;font-size:12px;font-weight:600;margin-left:7px;letter-spacing:.02em}
 .gxroot .gxhud .r{font-size:9.5px;letter-spacing:.22em;color:#6c879f;line-height:1;text-align:right}
@@ -99,7 +108,7 @@ export async function mountGalaxy(host, opt = {}) {
   const mode = MODES[opt.mode] ? opt.mode : "tw";
   const held = new Set(((opt.held || {})[mode] || []).map((s) => String(s).toUpperCase()));
   if (!document.getElementById("gxcss")) { const st = document.createElement("style"); st.id = "gxcss"; st.textContent = CSS; document.head.appendChild(st); }
-  const root = document.createElement("div"); root.className = "gxroot"; root.setAttribute("role", "img"); root.setAttribute("aria-label", MODES[mode][1]);
+  const root = document.createElement("div"); root.className = "gxroot"; root.setAttribute("role", "img"); root.setAttribute("aria-label", MODES[mode][1]); root.style.setProperty("--gxacc", THEMES[mode].acc);
   root.innerHTML = `<div class="gxmsg">載入銀河中…</div><svg class="gxov"></svg><div class="gxlbs"></div>
     <div class="gxfr"><i></i><i></i><i></i><i></i></div><div class="gxhud"></div>
     <div class="gxfoot"><span>星越大・市值越大</span><span class="rp">跌<i></i>漲</span></div>
@@ -165,16 +174,18 @@ export async function mountGalaxy(host, opt = {}) {
       return p;
     }
     const ROT = (r, t) => (t * 0.13) / (0.6 + r * 0.16);   // 轉慢一點：手機上標籤才不會一直被擠來擠去
-    const RMAX = 15, RIN = 3.0, ARMS = data.groups ? data.groups.length : 4;
+    const TH = THEMES[mode], PITCH = TH.pitch;
+    const RMAX = 15, RIN = 3.0, ARMS = data.groups ? data.groups.length : TH.arms || 4;
     const armAng = (k) => (k * 2 * Math.PI) / ARMS;
-    const armPt = () => { const arm = Math.floor(rnd() * ARMS); const r = RIN + Math.pow(rnd(), 1.25) * (RMAX - RIN); return { r, ang: armAng(arm) + r * 0.42 + gauss() * (0.06 + 0.14 * (1 - r / RMAX)) }; };
+    const armPt = () => { const arm = Math.floor(rnd() * ARMS); const r = RIN + Math.pow(rnd(), 1.25) * (RMAX - RIN); return { r, ang: armAng(arm) + r * PITCH + gauss() * (0.06 + 0.14 * (1 - r / RMAX)) * TH.spread }; };
     // 星系本體：近鏡頭的星塵淡出、尺寸封頂，不會糊成大圓點
     {
       const n = lite ? 48000 : 95000, R = new Float32Array(n), A = new Float32Array(n), Y = new Float32Array(n), S = new Float32Array(n), C = new Float32Array(n * 3), E = new Float32Array(n);
-      const c1 = new THREE.Color("#ffd9a8"), c2 = new THREE.Color("#5ec8ff"), c3 = new THREE.Color("#2f5bff"), c4 = new THREE.Color("#9b7bff"), tc = new THREE.Color();
+      const [c1, c2, c3, c4] = TH.dust.map((h) => new THREE.Color(h)), tc = new THREE.Color();
       for (let i = 0; i < n; i++) {
         let r, ang, y;
-        if (rnd() < 0.12) { r = RIN * 0.75 + Math.abs(gauss()) * 2.2; ang = rnd() * 6.283; y = gauss() * 0.25 * Math.exp(-(r - 2) / 3); }
+        if (rnd() < TH.bar) { r = RIN * 0.6 + rnd() * (RIN + 3.2); ang = (rnd() < 0.5 ? 0 : Math.PI) + gauss() * 0.42 / (0.4 + r * 0.35); y = gauss() * 0.12; }   // 美股：中間的棒狀結構
+        else if (rnd() < 0.12) { r = RIN * 0.75 + Math.abs(gauss()) * 2.2; ang = rnd() * 6.283; y = gauss() * 0.25 * Math.exp(-(r - 2) / 3); }
         else { ({ r, ang } = armPt()); y = gauss() * 0.14 * Math.exp(-r / 7); }
         R[i] = r; A[i] = ang; Y[i] = y; E[i] = rnd();
         const k = clamp((r - RIN) / (RMAX - RIN), 0, 1);
@@ -185,14 +196,14 @@ export async function mountGalaxy(host, opt = {}) {
       }
       layer(n, { aR: [R, 1], aA: [A, 1], aY: [Y, 1], aS: [S, 1], aC: [C, 3], aE: [E, 1] },
         `attribute float aR,aA,aY,aS,aE;attribute vec3 aC;uniform float uT,uS;varying vec3 vC;
-        void main(){float a=aA+uT*0.22/(0.6+aR*0.16);vec4 mv=modelViewMatrix*vec4(cos(a)*aR,aY,sin(a)*aR,1.);gl_Position=projectionMatrix*mv;
+        void main(){float a=aA+uT*0.13/(0.6+aR*0.16);vec4 mv=modelViewMatrix*vec4(cos(a)*aR,aY,sin(a)*aR,1.);gl_Position=projectionMatrix*mv;
         float z=-mv.z;vC=aC*(0.8+0.2*sin(uT*2.5+aE*50.))*smoothstep(0.5,2.8,z);gl_PointSize=clamp(aS*uS/z,0.7,7.);}`, lite ? 0.016 : 0.013, 0.6);
     }
     {
       const n = 150, R = new Float32Array(n), A = new Float32Array(n), Y = new Float32Array(n), S = new Float32Array(n), C = new Float32Array(n * 3), E = new Float32Array(n);
-      for (let i = 0; i < n; i++) { const { r, ang } = armPt(); R[i] = r; A[i] = ang; Y[i] = gauss() * 0.1; E[i] = rnd(); S[i] = 70 + rnd() * 110; const c = new THREE.Color(rnd() < 0.6 ? "#1d4dff" : "#0fb4c8"); const b = 0.016 + rnd() * 0.02; C.set([c.r * b, c.g * b, c.b * b], i * 3); }
+      for (let i = 0; i < n; i++) { const { r, ang } = armPt(); R[i] = r; A[i] = ang; Y[i] = gauss() * 0.1; E[i] = rnd(); S[i] = 70 + rnd() * 110; const c = new THREE.Color(rnd() < 0.6 ? TH.neb[0] : TH.neb[1]); const b = 0.016 + rnd() * 0.02; C.set([c.r * b, c.g * b, c.b * b], i * 3); }
       layer(n, { aR: [R, 1], aA: [A, 1], aY: [Y, 1], aS: [S, 1], aC: [C, 3], aE: [E, 1] },
-        `attribute float aR,aA,aY,aS,aE;attribute vec3 aC;uniform float uT,uS;varying vec3 vC;void main(){float a=aA+uT*0.22/(0.6+aR*0.16);vec4 mv=modelViewMatrix*vec4(cos(a)*aR,aY,sin(a)*aR,1.);gl_Position=projectionMatrix*mv;vC=aC*smoothstep(1.,4.,-mv.z);gl_PointSize=clamp(aS*uS/(-mv.z),1.,600.);}`, 0.03, 1);
+        `attribute float aR,aA,aY,aS,aE;attribute vec3 aC;uniform float uT,uS;varying vec3 vC;void main(){float a=aA+uT*0.13/(0.6+aR*0.16);vec4 mv=modelViewMatrix*vec4(cos(a)*aR,aY,sin(a)*aR,1.);gl_Position=projectionMatrix*mv;vC=aC*smoothstep(1.,4.,-mv.z);gl_PointSize=clamp(aS*uS/(-mv.z),1.,600.);}`, 0.03, 1);
     }
     // 遠方星空：圓點、會微微閃
     {
@@ -213,7 +224,7 @@ export async function mountGalaxy(host, opt = {}) {
       ${halo ? `float rr=0.64+(aR-0.75)*0.22+aY*2.;p=(cos(a)*uRight+sin(a)*uUp)*rr;` : `p=vec3(cos(a)*aR,aY,sin(a)*aR);`}
       vec3 vel=normalize(vec3(-sin(a),0.,cos(a)));vec3 toC=normalize(cameraPosition-vec3(cos(a)*aR,aY,sin(a)*aR));
       float dop=clamp(1.+0.8*dot(vel,toC),0.2,1.9);
-      vec3 hot=vec3(1.0,0.90,0.75)*1.5,mid=vec3(1.0,0.52,0.12)*1.2,cold=vec3(0.55,0.10,0.02)*0.6;
+      vec3 hot=${TH.disk[0]},mid=${TH.disk[1]},cold=${TH.disk[2]};
       vec3 c=mix(hot,mid,smoothstep(0.,.3,k));c=mix(c,cold,smoothstep(.3,1.,k));
       float b=(0.55+0.45*aE)*pow(dop,2.2)*(1.-0.75*k);${halo ? `b*=uEdge*(0.25+0.75*abs(sin(a)))*0.55;` : ``}
       vC=c*b;vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(aS*uS/(-mv.z),0.8,30.);}`;
@@ -222,7 +233,7 @@ export async function mountGalaxy(host, opt = {}) {
       return { aR: [R, 1], aA: [A, 1], aY: [Y, 1], aS: [S, 1], aC: [C, 3], aE: [E, 1] }; };
     layer(lite ? 24000 : 45000, diskAttrs(lite ? 24000 : 45000, 0.018), diskVS(false), lite ? 0.014 : 0.011, 0.55, diskU);
     layer(lite ? 9000 : 18000, diskAttrs(lite ? 9000 : 18000, 0.006), diskVS(true), lite ? 0.012 : 0.009, 0.55, diskU);
-    const photon = new THREE.Mesh(new THREE.RingGeometry(RH * 1.02, RH * 1.09, 128), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, 0.85, 0.5), transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    const photon = new THREE.Mesh(new THREE.RingGeometry(RH * 1.02, RH * 1.09, 128), new THREE.MeshBasicMaterial({ color: new THREE.Color(...TH.ring), transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     scene.add(photon);
 
     // ── 標的：依市值排進旋臂 ──
@@ -232,7 +243,7 @@ export async function mountGalaxy(host, opt = {}) {
     const coins = others.map((c, i) => {
       const r = RIN + 0.9 + (RMAX - RIN - 1.6) * Math.pow(i / Math.max(others.length - 1, 1), 0.8) + (hash(c.sym + "r") - 0.5) * 0.6;
       const arm = c.arm != null ? c.arm : Math.floor(hash(c.sym) * ARMS);
-      return { ...c, r, ang: armAng(arm) + r * 0.42 + (hash(c.sym + "a") - 0.5) * 0.3, y: (hash(c.sym + "y") - 0.5) * 0.08,
+      return { ...c, r, ang: armAng(arm) + r * PITCH + (hash(c.sym + "a") - 0.5) * 0.3, y: (hash(c.sym + "y") - 0.5) * 0.08,
         s: 0.8 + 1.9 * Math.sqrt((c.cap || 0) / maxK), hot: c.cap > 0 && c.vol / c.cap > (mode === "cr" ? 0.25 : 0.02), seed: hash(c.sym + "s"), held: held.has(String(c.sym).toUpperCase()) };
     });
     center.held = held.has(String(center.sym).toUpperCase());
@@ -259,7 +270,7 @@ export async function mountGalaxy(host, opt = {}) {
         for (let j = 0; j < SEG; j++) for (const e of [j, j + 1]) { const u = clamp(u0 - e * 0.012, 0, 1), r = lerp(s.r0, 0.8, Math.pow(u, 1.35)), a = s.a0 + ROT(s.r0, t) + 3.4 * u * u;
           sP[k * 3] = Math.cos(a) * r; sP[k * 3 + 1] = s.y * (1 - u); sP[k * 3 + 2] = Math.sin(a) * r;
           const f = sm(0, 0.12, u) * (1 - sm(0.9, 1, u0)) * Math.pow(1 - e / SEG, 2) * 0.75;
-          if (s.gold) { sC[k * 3] = f; sC[k * 3 + 1] = 0.72 * f; sC[k * 3 + 2] = 0.25 * f; } else { sC[k * 3] = 0.1 * f; sC[k * 3 + 1] = 0.7 * f; sC[k * 3 + 2] = f; }
+          const sc = s.gold ? TH.gold : TH.cool; sC[k * 3] = sc[0] * f; sC[k * 3 + 1] = sc[1] * f; sC[k * 3 + 2] = sc[2] * f;
           k++; } }
       sg.attributes.position.needsUpdate = sg.attributes.color.needsUpdate = true; }
 
@@ -372,7 +383,7 @@ export async function mountGalaxy(host, opt = {}) {
       const SL = [[14, -30], [-1, -30], [14, 14], [-1, 14], [14, -56], [-1, -56], [14, 40], [-1, 40]];   // -1＝放左邊
       const place = (el, wp, dim) => {   // 標籤記住上一次的位置，能用就不換；要換也用滑的，出現消失用淡入淡出
         const st = el._s || (el._s = { slot: -1, x: 0, y: 0, a: 0, init: false });
-        const s = proj(wp), want = la * (dim ? 0.25 : 1), bw = el.offsetWidth || 80, bh = 18;
+        const s = proj(wp), want = la * (typeof dim === "number" ? dim : dim ? 0.25 : 1), bw = el.offsetWidth || 80, bh = 18;
         const ok = (k, loose) => { const [ox, oy] = SL[k], x = s.x + (ox < 0 ? -bw - 14 : ox), y = s.y + oy, e = loose ? 8 : 0, g = loose ? -10 : 6, gy = loose ? -7 : 4;   // 已經在顯示的標籤放寬條件，擦邊不讓位
           if (x < 12 - e || x + bw > W - 12 + e || y < 58 - e || y + bh > H - 36 + e) return null;
           if (boxes.some((b) => x < b.x + b.w + g && x + bw + g > b.x && y < b.y + b.h + gy && y + bh + gy > b.y)) return null; return [x, y]; };
@@ -390,10 +401,19 @@ export async function mountGalaxy(host, opt = {}) {
         svg += `<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="rgba(200,225,245,${(st.a * 0.38).toFixed(2)})" stroke-width=".75"/><circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="1.4" fill="rgba(220,235,250,${(st.a * 0.8).toFixed(2)})"/>`; };
       { const s = proj(tmp.set(0, 0, 0)); ctrEl.style.opacity = 0; if (s.vis && la > 0.02) { const rb = Math.max(bhPx * 1.6, 20), bw = ctrEl.offsetWidth || 110, x = clamp(s.x - bw / 2, 8, W - bw - 8), y = s.y - rb - 30;
         ctrEl.style.opacity = la * (selC && selC !== center ? 0.25 : 1); ctrEl.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; boxes.push({ x, y, w: bw, h: 18 }, { x: s.x - rb, y: s.y - rb, w: rb * 2, h: rb * 2 }); } }
-      if (selC && selC !== center && selC.el) place(selC.el, coinPos(selC, T, p), false);
+      if (selC && selC !== center) { if (!selC.el) selC.el = mkLb(selC); place(selC.el, coinPos(selC, T, p), false); }
+      // 放大時改成標「離鏡頭最近、畫面裡看得到的」那幾顆；全景時標固定的那幾顆
+      const zoomed = T >= INTRO && cam.dist < endR * 0.55;
+      let show = labeled;
+      if (zoomed) { const cand = [];
+        for (const c of coins) { if (c === selC) continue; const wp = coinPos(c, T, tmp), s = proj(wp); if (!s.vis || s.x < 10 || s.x > W - 10 || s.y < 60 || s.y > H - 40) continue;
+          cand.push([c, camera.position.distanceTo(wp) * (c.el && c.el._s && c.el._s.a > 0.05 ? 0.8 : 1)]); }   // 正在顯示的加分，名單不會一直換
+        show = cand.sort((a, b) => a[1] - b[1]).slice(0, W < 500 ? 7 : 12).map((x) => x[0]); }
+      const showSet = new Set(show);
+      for (const c of coins) if (c.el && c !== selC && !showSet.has(c)) { const st = c.el._s; if (st && st.a > 0) { st.a *= 0.78; if (st.a < 0.01) st.a = 0; c.el.style.opacity = st.a.toFixed(3); } }   // 不在名單裡的淡出
       // 已經顯示中的標籤先排位置（優先權高），沒顯示的才去找空位——避免「回來的標籤把正在顯示的擠掉」一直輪流閃
-      labeled.map((c, i) => [c, i, (c.el._s && c.el._s.a > 0.05) ? 0 : 1]).sort((a, b) => a[2] - b[2] || a[1] - b[1]).forEach(([c]) => { if (c !== selC) place(c.el, coinPos(c, T, p), !!selC); });
-      armEls.forEach(({ k, d }) => { const r = RMAX + 0.6, a = armAng(k) + r * 0.42 + ROT(r, T), s = proj(tmp.set(Math.cos(a) * r, 0, Math.sin(a) * r));
+      show.map((c, i) => [c, i, (c.el && c.el._s && c.el._s.a > 0.05) ? 0 : 1]).sort((a, b) => a[2] - b[2] || a[1] - b[1]).forEach(([c]) => { if (c === selC) return; if (!c.el) c.el = mkLb(c); place(c.el, coinPos(c, T, p), zoomed ? (selC ? 0.8 : 1) : !!selC); });
+      armEls.forEach(({ k, d }) => { const r = RMAX + 0.6, a = armAng(k) + r * PITCH + ROT(r, T), s = proj(tmp.set(Math.cos(a) * r, 0, Math.sin(a) * r));
         const st = d._s || (d._s = { a: 0 }); const w = d.offsetWidth || 60, x = clamp(s.x - w / 2, 12, W - w - 12), y = clamp(s.y - 6, 58, H - 46);
         const free = s.vis && la > 0.02 && !boxes.some((b) => x < b.x + b.w + 6 && x + w + 6 > b.x && y < b.y + b.h + 4 && y + 12 + 4 > b.y);   // 族群名稱不壓到標籤
         if (free) boxes.push({ x, y, w, h: 12 });
