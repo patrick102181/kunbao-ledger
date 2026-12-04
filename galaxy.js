@@ -159,7 +159,7 @@ export async function mountGalaxy(host, opt = {}) {
       const p = new THREE.Points(g, m); p.frustumCulled = false; scene.add(p); cleanup.push(() => { g.dispose(); m.dispose(); });
       return p;
     }
-    const ROT = (r, t) => (t * 0.22) / (0.6 + r * 0.16);
+    const ROT = (r, t) => (t * 0.13) / (0.6 + r * 0.16);   // 轉慢一點：手機上標籤才不會一直被擠來擠去
     const RMAX = 15, RIN = 3.0, ARMS = data.groups ? data.groups.length : 4;
     const armAng = (k) => (k * 2 * Math.PI) / ARMS;
     const armPt = () => { const arm = Math.floor(rnd() * ARMS); const r = RIN + Math.pow(rnd(), 1.25) * (RMAX - RIN); return { r, ang: armAng(arm) + r * 0.42 + gauss() * (0.06 + 0.14 * (1 - r / RMAX)) }; };
@@ -228,16 +228,16 @@ export async function mountGalaxy(host, opt = {}) {
       const r = RIN + 0.9 + (RMAX - RIN - 1.6) * Math.pow(i / Math.max(others.length - 1, 1), 0.8) + (hash(c.sym + "r") - 0.5) * 0.6;
       const arm = c.arm != null ? c.arm : Math.floor(hash(c.sym) * ARMS);
       return { ...c, r, ang: armAng(arm) + r * 0.42 + (hash(c.sym + "a") - 0.5) * 0.3, y: (hash(c.sym + "y") - 0.5) * 0.08,
-        s: 0.42 + 2.0 * Math.sqrt((c.cap || 0) / maxK), hot: c.cap > 0 && c.vol / c.cap > (mode === "cr" ? 0.25 : 0.02), seed: hash(c.sym + "s"), held: held.has(String(c.sym).toUpperCase()) };
+        s: 0.8 + 1.9 * Math.sqrt((c.cap || 0) / maxK), hot: c.cap > 0 && c.vol / c.cap > (mode === "cr" ? 0.25 : 0.02), seed: hash(c.sym + "s"), held: held.has(String(c.sym).toUpperCase()) };
     });
     center.held = held.has(String(center.sym).toUpperCase());
     const NC = coins.length, cP = new Float32Array(NC * 3), cS = new Float32Array(NC), cC = new Float32Array(NC * 3), cg = new THREE.BufferGeometry();
     cg.setAttribute("position", new THREE.BufferAttribute(cP, 3)); cg.setAttribute("aS", new THREE.BufferAttribute(cS, 1)); cg.setAttribute("aC", new THREE.BufferAttribute(cC, 3));
-    const CK = lite ? 0.42 : 0.24;
+    const CK = lite ? 0.5 : 0.28;
     const coinMat = new THREE.ShaderMaterial({ uniforms: { uS: { value: PXK() * CK } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: `attribute float aS;attribute vec3 aC;uniform float uS;varying vec3 vC;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;vC=aC;gl_PointSize=clamp(aS*uS/(-mv.z),7.,300.);}`,
+      vertexShader: `attribute float aS;attribute vec3 aC;uniform float uS;varying vec3 vC;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;vC=aC;gl_PointSize=clamp(aS*uS/(-mv.z),16.,300.);}`,
       fragmentShader: `varying vec3 vC;void main(){vec2 d=gl_PointCoord-.5;float r=length(d)*2.;float core=smoothstep(.16,0.,r);float halo=exp(-r*r*7.)*.6;
-        float spike=(exp(-abs(d.x)*90.)+exp(-abs(d.y)*90.))*exp(-r*2.5)*.5;float a=core*1.4+halo+spike;if(a<.01)discard;gl_FragColor=vec4(vC*a+vec3(core),1.);}` });
+        float spike=(exp(-abs(d.x)*90.)+exp(-abs(d.y)*90.))*exp(-r*2.5)*.45;float ring=smoothstep(.07,0.,abs(r-.5))*.55;float a=core*1.5+halo+spike+ring;if(a<.01)discard;gl_FragColor=vec4(vC*a+vec3(core*.9),1.);}` });
     coinMat.userData.scale = CK; mats.push(coinMat);
     const coinPts = new THREE.Points(cg, coinMat); coinPts.frustumCulled = false; scene.add(coinPts); cleanup.push(() => { cg.dispose(); coinMat.dispose(); });
     const UP = new THREE.Color("#ff3348"), DN = new THREE.Color("#19e08a"), FLAT = new THREE.Color("#a9c6e2");
@@ -337,7 +337,7 @@ export async function mountGalaxy(host, opt = {}) {
       photon.quaternion.copy(camera.quaternion);
       mats.forEach((m) => { if (m.uniforms.uT) m.uniforms.uT.value = T; });
       coins.forEach((c, i) => { coinPos(c, T, p); cP[i * 3] = p.x; cP[i * 3 + 1] = p.y; cP[i * 3 + 2] = p.z;
-        const col = !isFinite(c.ch) || Math.abs(c.ch) < 0.05 ? FLAT : c.ch > 0 ? UP : DN, k = 0.55 + Math.min(Math.abs(c.ch || 0) / (mode === "cr" ? 10 : 6), 1);
+        const col = !isFinite(c.ch) || Math.abs(c.ch) < 0.05 ? FLAT : c.ch > 0 ? UP : DN, k = 0.85 + 0.8 * Math.min(Math.abs(c.ch || 0) / (mode === "cr" ? 10 : 6), 1);
         let s = c.s; if (c.hot) s *= 1 + 0.45 * Math.max(0, Math.sin(T * 6 + c.seed * 20));
         if (c === mover) s *= 1.12 + 0.12 * Math.sin(T * 5);
         cS[i] = s; cC[i * 3] = col.r * k; cC[i * 3 + 1] = col.g * k; cC[i * 3 + 2] = col.b * k; });
@@ -352,27 +352,35 @@ export async function mountGalaxy(host, opt = {}) {
 
       // 標籤：找星點四周的空位，找不到就先不顯示；選取中只留選到的那顆
       const la = sm(INTRO - 0.6, INTRO + 0.2, T), selC = fly ? fly.c : follow, boxes = []; let svg = "";
-      const place = (el, wp, dim) => { const s = proj(wp); const a = la * (dim ? 0.25 : 1); if (!s.vis || a < 0.02) { el.style.opacity = 0; return; }
-        const bw = el.offsetWidth || 80, bh = 18;
-        const cand = [[14, -30], [-bw - 14, -30], [14, 14], [-bw - 14, 14], [14, -56], [-bw - 14, -56], [14, 40], [-bw - 14, 40]];
-        let pick = null;
-        for (const [ox, oy] of cand) { const x = s.x + ox, y = s.y + oy;
-          if (x < 12 || x + bw > W - 12 || y < 58 || y + bh > H - 36) continue;
-          if (boxes.some((b) => x < b.x + b.w + 6 && x + bw + 6 > b.x && y < b.y + b.h + 4 && y + bh + 4 > b.y)) continue;
-          pick = [x, y, ox]; break; }
-        if (!pick) { el.style.opacity = 0; return; }
-        const [x, y, ox] = pick; boxes.push({ x, y, w: bw, h: bh }); el.style.opacity = a; el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
-        const ax = ox > 0 ? x : x + bw, ay = y + bh;
-        const dx = ax - s.x, dy = ay - s.y, dl = Math.hypot(dx, dy) || 1, sx = s.x + dx / dl * 7, sy = s.y + dy / dl * 7;
-        svg += `<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="rgba(200,225,245,${(a * 0.38).toFixed(2)})" stroke-width=".75"/><circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="1.4" fill="rgba(220,235,250,${(a * 0.8).toFixed(2)})"/>`; };
+      const SL = [[14, -30], [-1, -30], [14, 14], [-1, 14], [14, -56], [-1, -56], [14, 40], [-1, 40]];   // -1＝放左邊
+      const place = (el, wp, dim) => {   // 標籤記住上一次的位置，能用就不換；要換也用滑的，出現消失用淡入淡出
+        const st = el._s || (el._s = { slot: -1, x: 0, y: 0, a: 0, init: false });
+        const s = proj(wp), want = la * (dim ? 0.25 : 1), bw = el.offsetWidth || 80, bh = 18;
+        const ok = (k, loose) => { const [ox, oy] = SL[k], x = s.x + (ox < 0 ? -bw - 14 : ox), y = s.y + oy, e = loose ? 8 : 0, g = loose ? -10 : 6, gy = loose ? -7 : 4;   // 已經在顯示的標籤放寬條件，擦邊不讓位
+          if (x < 12 - e || x + bw > W - 12 + e || y < 58 - e || y + bh > H - 36 + e) return null;
+          if (boxes.some((b) => x < b.x + b.w + g && x + bw + g > b.x && y < b.y + b.h + gy && y + bh + gy > b.y)) return null; return [x, y]; };
+        // 標籤固定在星星旁邊同一個相對位置，跟著星星走；位置被擋住時「先淡出、再在新位置淡入」，不在畫面上滑來滑去
+        const can = s.vis && want > 0.02, cur = can && st.slot >= 0 ? ok(st.slot, st.a > 0.05) : null; let tgt = 0, nk = -1;
+        if (!cur && can) for (let k = 0; k < SL.length; k++) if (ok(k)) { nk = k; break; }
+        if (!cur && nk >= 0 && (st.slot < 0 || st.a < 0.05)) st.slot = nk;
+        const use = can && st.slot >= 0 ? ok(st.slot, st.a > 0.05) : null;
+        if (st.slot >= 0) { const [ox, oy] = SL[st.slot]; st.x = s.x + (ox < 0 ? -bw - 14 : ox); st.y = s.y + oy; st.init = true; }
+        if (use) { tgt = want; boxes.push({ x: st.x, y: st.y, w: bw, h: bh }); }
+        st.a += (tgt - st.a) * (tgt > st.a ? 0.12 : 0.22); if (st.a < 0.004) st.a = 0;
+        el.style.opacity = st.a.toFixed(3); el.style.transform = `translate(${st.x.toFixed(1)}px,${st.y.toFixed(1)}px)`;
+        if (st.a < 0.03) return;
+        const ax = SL[Math.max(0, st.slot)][0] > 0 ? st.x : st.x + bw, ay = st.y + bh, dx = ax - s.x, dy = ay - s.y, dl = Math.hypot(dx, dy) || 1, sx = s.x + dx / dl * 9, sy = s.y + dy / dl * 9;
+        svg += `<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="rgba(200,225,245,${(st.a * 0.38).toFixed(2)})" stroke-width=".75"/><circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="1.4" fill="rgba(220,235,250,${(st.a * 0.8).toFixed(2)})"/>`; };
       { const s = proj(tmp.set(0, 0, 0)); ctrEl.style.opacity = 0; if (s.vis && la > 0.02) { const rb = Math.max(bhPx * 1.6, 20), bw = ctrEl.offsetWidth || 110, x = clamp(s.x - bw / 2, 8, W - bw - 8), y = s.y - rb - 30;
         ctrEl.style.opacity = la * (selC && selC !== center ? 0.25 : 1); ctrEl.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; boxes.push({ x, y, w: bw, h: 18 }, { x: s.x - rb, y: s.y - rb, w: rb * 2, h: rb * 2 }); } }
       if (selC && selC !== center && selC.el) place(selC.el, coinPos(selC, T, p), false);
-      labeled.forEach((c) => { if (c !== selC) place(c.el, coinPos(c, T, p), !!selC); });
+      // 已經顯示中的標籤先排位置（優先權高），沒顯示的才去找空位——避免「回來的標籤把正在顯示的擠掉」一直輪流閃
+      labeled.map((c, i) => [c, i, (c.el._s && c.el._s.a > 0.05) ? 0 : 1]).sort((a, b) => a[2] - b[2] || a[1] - b[1]).forEach(([c]) => { if (c !== selC) place(c.el, coinPos(c, T, p), !!selC); });
       armEls.forEach(({ k, d }) => { const r = RMAX + 0.6, a = armAng(k) + r * 0.42 + ROT(r, T), s = proj(tmp.set(Math.cos(a) * r, 0, Math.sin(a) * r));
-        if (!s.vis || la < 0.02) { d.style.opacity = 0; return; } const w = d.offsetWidth || 60, x = clamp(s.x - w / 2, 12, W - w - 12), y = clamp(s.y - 6, 58, H - 46);
-        if (boxes.some((b) => x < b.x + b.w + 6 && x + w + 6 > b.x && y < b.y + b.h + 4 && y + 12 + 4 > b.y)) { d.style.opacity = 0; return; }   // 族群名稱不壓到標籤
-        boxes.push({ x, y, w, h: 12 }); d.style.opacity = la * (selC ? 0.3 : 0.9); d.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; });
+        const st = d._s || (d._s = { a: 0 }); const w = d.offsetWidth || 60, x = clamp(s.x - w / 2, 12, W - w - 12), y = clamp(s.y - 6, 58, H - 46);
+        const free = s.vis && la > 0.02 && !boxes.some((b) => x < b.x + b.w + 6 && x + w + 6 > b.x && y < b.y + b.h + 4 && y + 12 + 4 > b.y);   // 族群名稱不壓到標籤
+        if (free) boxes.push({ x, y, w, h: 12 });
+        st.a += ((free ? la * (selC ? 0.3 : 0.9) : 0) - st.a) * 0.12; d.style.opacity = st.a.toFixed(3); d.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; });
       if (selC && selC !== center) { const s = proj(coinPos(selC, T, p)); if (s.vis) { const g = 20, L = 7, col = selC.ch >= 0 ? "255,90,100" : "53,208,138";
         svg += `<path d="M${s.x - g} ${s.y - g + L}V${s.y - g}H${s.x - g + L}M${s.x + g - L} ${s.y - g}H${s.x + g}V${s.y - g + L}M${s.x + g} ${s.y + g - L}V${s.y + g}H${s.x + g - L}M${s.x - g + L} ${s.y + g}H${s.x - g}V${s.y + g - L}" fill="none" stroke="rgb(${col})" stroke-width="1.5"/>
           <circle cx="${s.x}" cy="${s.y}" r="${g * 1.55}" fill="none" stroke="rgba(${col},.4)" stroke-width="1" stroke-dasharray="2 6" transform="rotate(${(-T * 50).toFixed(1)} ${s.x} ${s.y})"/>`; } }
