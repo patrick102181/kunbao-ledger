@@ -316,8 +316,10 @@ export async function mountCity(host, opt = {}) {
         price: data.cur + pxf(c.px), unit: data.unit.trim(), ch: c.ch, chs: pct(c.ch), cells });
     }
     const hideCard = () => { if (!root.classList.contains("gxsel")) return; root.classList.remove("gxsel"); if (opt.onSelect) opt.onSelect(null); follow = null; fly = { c: null, t0: performance.now(), from: cam.tg.clone(), d0: cam.dist, d1: endR, e0: cam.el, e1: EL0 }; };
-    function goTo(c) { fly = { c, t0: performance.now(), from: cam.tg.clone(), d0: cam.dist, d1: 7 + c.h * 0.45, e0: cam.el, e1: 0.3 }; follow = c; showCard(c); }
-    let down = null, vaz = 0;
+    function goTo(c) {   // 鏡頭繞到這棟樓「外側」（高樓都在中間），稍微俯看，不會卡進旁邊的大樓裡
+      const a1 = c === center || Math.hypot(c.x, c.z) < 0.1 ? cam.az : Math.atan2(c.x, c.z), da = Math.atan2(Math.sin(a1 - cam.az), Math.cos(a1 - cam.az));
+      fly = { c, t0: performance.now(), from: cam.tg.clone(), d0: cam.dist, d1: Math.max(9, 6 + c.h * 0.8), e0: cam.el, e1: 0.5, a0: cam.az, da }; follow = c; showCard(c); }
+    let down = null, vaz = 0; const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
     const pd = (e) => { down = { x: e.clientX, y: e.clientY, az: cam.az, lx: e.clientX, drag: false }; };
     const pm = (e) => { if (!down) return; const dx = e.clientX - down.x, dy = e.clientY - down.y;
       if (!down.drag && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { down.drag = true; fly = null; try { renderer.domElement.setPointerCapture(e.pointerId); } catch (x) {} }
@@ -326,8 +328,12 @@ export async function mountCity(host, opt = {}) {
       if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), wasDrag = down.drag; down = null;
       if (wasDrag || moved > 8) return;
       const r = renderer.domElement.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-      let best = null, bd = 32;
-      for (const c of all) for (const f of [1, 0.6, 0.25]) { const s = proj(tmp.set(c.x, c.h * f + (f === 1 ? 0.18 : 0), c.z)); if (!s.vis) continue; const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; best = c; } }   // 點樓頂或樓身都算
+      let best = null;
+      for (const c of [center, ...coins]) { const el = c === center ? ctrEl : c.el, st = el && el._s; if (c === center ? +ctrEl.style.opacity > 0.5 : st && st.a > 0.5) {   // 1. 點到名字標籤
+        const bx = c === center ? new DOMMatrix(getComputedStyle(ctrEl).transform).m41 : st.x, by = c === center ? new DOMMatrix(getComputedStyle(ctrEl).transform).m42 : st.y;
+        if (x >= bx - 4 && x <= bx + el.offsetWidth + 4 && y >= by - 4 && y <= by + el.offsetHeight + 4) { best = c; break; } } }
+      if (!best) { ray.setFromCamera(ndc.set((x / W) * 2 - 1, -(y / H) * 2 + 1), camera); const hit = ray.intersectObject(bMesh, false)[0]; if (hit && hit.instanceId != null) best = all[hit.instanceId]; }   // 2. 手指底下看得到的那棟
+      if (!best) { let bd = 22; for (const c of all) { const s = proj(tmp.set(c.x, c.h + 0.18, c.z)); if (!s.vis) continue; const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; best = c; } } }   // 3. 很遠很小的樓：找最近的樓頂
       if (best) goTo(best); else hideCard();
     };
     const pc = () => { down = null; };
@@ -363,7 +369,7 @@ export async function mountCity(host, opt = {}) {
         cam.tg.set(0, lerp(1.4, 3.6, e), 0); cam.dist = Math.exp(lerp(Math.log(10), Math.log(endR), e)); cam.el = lerp(0.04, EL0, e); cam.az = lerp(-0.7, 0.6, e);
       } else if (fly) {
         const u = ease(clamp((now - fly.t0) / 1300, 0, 1)), dest = fly.c ? tmp.set(fly.c.x, fly.c.h * 0.7, fly.c.z) : tmp.copy(HOME);
-        cam.tg.copy(fly.from).lerp(dest, u); cam.dist = lerp(fly.d0, fly.d1, u); cam.el = lerp(fly.e0, fly.e1, u);
+        cam.tg.copy(fly.from).lerp(dest, u); cam.dist = lerp(fly.d0, fly.d1, u); cam.el = lerp(fly.e0, fly.e1, u); if (fly.da) cam.az = fly.a0 + fly.da * u;
         if (u >= 1) fly = null;
       } else if (follow) cam.tg.set(follow.x, follow.h * 0.7, follow.z);
       if (T >= INTRO && !(down && down.drag)) { cam.az += vaz; vaz *= 0.92; if (Math.abs(vaz) < 0.0007) vaz = 0; if (!vaz && !follow) cam.az += 0.0007; }
@@ -430,6 +436,7 @@ export async function mountCity(host, opt = {}) {
     window.__GX_STEP = (t) => { window.__GX_T = t; frame(performance.now()); cancelAnimationFrame(raf); };
     window.__GX_DBG = () => ({ az: cam.az, el: cam.el, dist: cam.dist, tg: cam.tg.toArray(), pos: camera.position.toArray(),  fade: grade.uniforms.uFade.value, W, H });
     window.__GX_RUN = () => { window.__GX_T = null; kick(); };
+    window.__GX_PROJ = (sym) => { const c = all.find((x) => x.sym === sym); if (!c) return null; const s = proj(tmp.set(c.x, c.h * 0.5, c.z)); return { x: s.x, y: s.y, vis: s.vis }; };
     ctl.select = (sym) => { const c = sym === center.sym ? center : coins.find((x) => x.sym === sym); if (c) goTo(c); };
     window.__GX_TAP = (sym) => { const c = sym === center.sym ? center : coins.find((x) => x.sym === sym); if (c) goTo(c); };
     raf = requestAnimationFrame(frame);
