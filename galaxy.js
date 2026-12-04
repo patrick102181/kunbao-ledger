@@ -25,7 +25,7 @@ async function cryptoData() {
     if (r.ok) {
       const list = (await r.json()).map((c) => ({ sym: String(c.symbol || "").toUpperCase(), name: c.name, px: c.current_price, ch: c.price_change_percentage_24h, cap: c.market_cap, vol: c.total_volume }))
         .filter((c) => c.sym && !STABLE.test(c.sym) && !/wrapped|staked|bridged/i.test(c.name || "") && isFinite(c.px) && c.cap > 0).slice(0, 70);
-      if (list.length > 10) { list.forEach((c, i) => (c.rank = i + 1)); const b = list.findIndex((c) => c.sym === "BTC"); if (b > 0) list.unshift(list.splice(b, 1)[0]); return { src: "CoinGecko", when: `24h・${t} 更新`, list, cur: "$", unit: "", chLab: "24h" }; }
+      if (list.length > 10) { list.forEach((c, i) => (c.rank = i + 1)); const b = list.findIndex((c) => c.sym === "BTC"); if (b > 0) list.unshift(list.splice(b, 1)[0]); return { idx: { n: "BTC", px: list[0].px, ch: list[0].ch, cur: "$" }, date: "24H・" + t, src: "CoinGecko", when: `24h・${t} 更新`, list, cur: "$", unit: "", chLab: "24h" }; }
     }
   } catch (e) {}
   const r = await fetch("https://api.binance.com/api/v3/ticker/24hr", { cache: "no-store" });
@@ -33,7 +33,7 @@ async function cryptoData() {
   const list = (await r.json()).filter((x) => /USDT$/.test(x.symbol)).map((x) => ({ sym: x.symbol.replace(/USDT$/, ""), name: "", px: +x.lastPrice, ch: +x.priceChangePercent, cap: +x.quoteVolume, vol: +x.quoteVolume }))
     .filter((c) => c.sym && !/(UP|DOWN|BULL|BEAR)$/.test(c.sym) && !STABLE.test(c.sym) && c.px > 0).sort((a, b) => b.vol - a.vol).slice(0, 70);
   list.forEach((c, i) => (c.rank = i + 1)); const b = list.findIndex((c) => c.sym === "BTC"); if (b > 0) list.unshift(list.splice(b, 1)[0]);
-  return { src: "Binance・依成交額排", when: `24h・${t} 更新`, list, cur: "$", unit: "", chLab: "24h" };
+  return { idx: { n: "BTC", px: list[0].px, ch: list[0].ch, cur: "$" }, date: "24H・" + t, src: "Binance・依成交額排", when: `24h・${t} 更新`, list, cur: "$", unit: "", chLab: "24h" };
 }
 function stockData(d, mk) {
   if (!d || !(d.stocks || []).length) throw new Error("市場資料還沒讀進來，回市場頁等它載入完再開");
@@ -42,7 +42,9 @@ function stockData(d, mk) {
   const secs = [...new Set(list.slice(1).map((x) => x.group))].map((g) => ({ g, cap: list.filter((x) => x.group === g).reduce((a, x) => a + x.cap, 0) })).sort((a, b) => b.cap - a.cap);
   const top = secs.slice(0, 6).map((x) => x.g);
   list.forEach((x) => (x.arm = top.includes(x.group) ? top.indexOf(x.group) : top.length));
-  return { src: mk === "TW" ? "台股" : "美股", when: `資料日 ${String(d.data_date || "").slice(5).replace("-", "/")} 收盤`, list, groups: secs.length > 6 ? [...top, "其他"] : top, cur: mk === "US" ? "$" : "", unit: mk === "TW" ? " 元" : "", chLab: "今日" };
+  const bx = (d.benchmarks || []).find((b) => b.c === (mk === "TW" ? "^TWII" : "^GSPC"));
+  const idx = bx ? { n: mk === "TW" ? "加權指數" : "S&P 500", px: bx.px, ch: isFinite(bx.ch) ? bx.ch * 100 : NaN } : null;
+  return { idx, date: String(d.data_date || "").slice(5).replace("-", "/") + " CLOSE", src: mk === "TW" ? "台股" : "美股", when: `資料日 ${String(d.data_date || "").slice(5).replace("-", "/")} 收盤`, list, groups: secs.length > 6 ? [...top, "其他"] : top, cur: mk === "US" ? "$" : "", unit: mk === "TW" ? " 元" : "", chLab: "今日" };
 }
 const MODES = { tw: ["台股", "台股銀河"], us: ["美股", "美股銀河"], cr: ["幣圈", "幣圈銀河"] };
 
@@ -61,20 +63,30 @@ const pct = (v) => !isFinite(v) ? "－" : (v >= 0 ? "+" : "−") + Math.abs(v).t
 const CSS = `
 .gxroot{position:absolute;inset:0;background:#000;color:#d6e6f3;overflow:hidden;-webkit-user-select:none;user-select:none;font-family:"Noto Sans TC",-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
 .gxroot canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
-.gxroot .gxbot{position:absolute;left:0;right:0;bottom:0;padding:24px 12px 10px;background:linear-gradient(rgba(0,0,0,0),#000 45%);pointer-events:none;transition:opacity .2s}
-.gxroot .gxmv{pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:10px;margin:0 auto 8px;height:36px;padding:0 16px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.5);color:#cfdde9;font:400 12px/1 "Noto Sans TC",sans-serif;letter-spacing:.08em;cursor:pointer}
-.gxroot .gxmv b{font:600 13px/1 Jost,"Noto Sans TC",sans-serif;letter-spacing:.06em}
-.gxroot .gxleg{font-size:10.5px;letter-spacing:.06em;color:#61798f;line-height:1.7;text-align:center}
 .gxroot .u{color:#ff5a64}.gxroot .d{color:#35d08a}.gxroot .y{color:#f2bf1e}
+.gxroot .gxfr i{position:absolute;width:12px;height:12px;border:0 solid rgba(200,225,245,.55);pointer-events:none}
+.gxroot .gxfr i:nth-child(1){left:8px;top:8px;border-width:1px 0 0 1px}.gxroot .gxfr i:nth-child(2){right:8px;top:8px;border-width:1px 1px 0 0}
+.gxroot .gxfr i:nth-child(3){left:8px;bottom:8px;border-width:0 0 1px 1px}.gxroot .gxfr i:nth-child(4){right:8px;bottom:8px;border-width:0 1px 1px 0}
+.gxroot .gxhud{position:absolute;left:16px;right:16px;top:14px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;font-family:Jost,"Noto Sans TC",sans-serif}
+.gxroot .gxhud .l{display:flex;flex-direction:column;gap:3px}
+.gxroot .gxhud small{font-size:9.5px;letter-spacing:.24em;color:#6c879f;line-height:1}
+.gxroot .gxhud b{font-weight:500;font-size:17px;color:#fff;letter-spacing:.02em;line-height:1;font-variant-numeric:tabular-nums lining-nums}
+.gxroot .gxhud b em{font-style:normal;font-size:12px;font-weight:600;margin-left:7px;letter-spacing:.02em}
+.gxroot .gxhud .r{font-size:9.5px;letter-spacing:.22em;color:#6c879f;line-height:1;text-align:right}
+.gxroot .gxhud .r i{display:inline-block;width:5px;height:5px;border-radius:50%;background:#ff5a64;margin-right:6px;vertical-align:1px;animation:gxBlink 2s infinite}
+@keyframes gxBlink{50%{opacity:.25}}
+.gxroot .gxfoot{position:absolute;left:16px;right:16px;bottom:13px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;font:500 9.5px/1 Jost,"Noto Sans TC",sans-serif;letter-spacing:.2em;color:#5f7a92}
+.gxroot .gxfoot .rp{display:flex;align-items:center;gap:7px}
+.gxroot .gxfoot .rp i{display:block;width:64px;height:3px;background:linear-gradient(90deg,#19e08a,#2a3a48 50%,#ff3348)}
 .gxroot svg.gxov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.gxroot .gxlb{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;will-change:transform;line-height:1;padding:0 0 4px;border-bottom:1px solid rgba(200,225,245,.4)}
-.gxroot .gxlb .s{font:600 13px/1 Jost,"Noto Sans TC",sans-serif;color:#fff;letter-spacing:.1em;text-shadow:0 0 8px #000,0 0 2px #000}
+.gxroot .gxlb{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;will-change:transform;line-height:1;padding:0 0 4px;border-bottom:.75px solid rgba(200,225,245,.35)}
+.gxroot .gxlb .s{font:500 12.5px/1 Jost,"Noto Sans TC",sans-serif;color:#fff;letter-spacing:.1em;text-shadow:0 0 8px #000,0 0 2px #000}
 .gxroot .gxlb .s.zh{font-family:"Noto Sans TC",sans-serif;font-weight:700;letter-spacing:.04em}
-.gxroot .gxlb .c{font:500 11px/1 Jost,sans-serif;margin-left:7px;letter-spacing:.04em;text-shadow:0 0 6px #000}
+.gxroot .gxlb .c{font:400 10.5px/1 Jost,sans-serif;margin-left:7px;letter-spacing:.04em;text-shadow:0 0 6px #000}
 .gxroot .gxlb .s.y{color:#f2bf1e}
 .gxroot .gxlb i{display:inline-block;width:6px;height:6px;background:#f2bf1e;margin-right:6px;vertical-align:1px}
 .gxroot .gxlb.ctr{border-bottom-color:rgba(242,191,30,.6)}
-.gxroot .gxarm{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font-size:10px;letter-spacing:.22em;color:#5f7d97;will-change:transform}
+.gxroot .gxarm{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font-size:9.5px;letter-spacing:.28em;color:#4f6a82;will-change:transform}
 .gxroot .gxmsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-size:13px;color:#7f9bb3;letter-spacing:.14em;line-height:1.9;width:80%}
 `;
 
@@ -85,7 +97,8 @@ export async function mountGalaxy(host, opt = {}) {
   if (!document.getElementById("gxcss")) { const st = document.createElement("style"); st.id = "gxcss"; st.textContent = CSS; document.head.appendChild(st); }
   const root = document.createElement("div"); root.className = "gxroot"; root.setAttribute("role", "img"); root.setAttribute("aria-label", MODES[mode][1]);
   root.innerHTML = `<div class="gxmsg">載入銀河中…</div><svg class="gxov"></svg><div class="gxlbs"></div>
-    <div class="gxbot"><button type="button" class="gxmv" hidden></button><div class="gxleg">星點越大市值越大・<span class="u">紅漲</span> <span class="d">綠跌</span>・閃爍＝交易特別熱<br>左右拖可以轉・點星看資料</div></div>`;
+    <div class="gxfr"><i></i><i></i><i></i><i></i></div><div class="gxhud"></div>
+    <div class="gxfoot"><span>星越大・市值越大</span><span class="rp">跌<i></i>漲</span></div>`;
   host.innerHTML = ""; host.appendChild(root);
   const $ = (s) => root.querySelector(s);
   let alive = true, raf = 0, paused = false, kick = null; const cleanup = [];
@@ -99,7 +112,6 @@ export async function mountGalaxy(host, opt = {}) {
   catch (e) { $(".gxmsg").innerHTML = `銀河載入失敗<br><span style="font-size:11px;letter-spacing:.04em">${esc(e.message || e)}</span>`; ctl.failed = true; return ctl; }
   if (!alive) return ctl;
   $(".gxmsg").remove();
-  if (opt.onInfo) opt.onInfo(`${data.src}・${data.when}`);
   build(M, data);
   return ctl;
 
@@ -255,14 +267,17 @@ export async function mountGalaxy(host, opt = {}) {
 
     // ── 標籤 ──
     const lbWrap = $(".gxlbs"), ov = $("svg.gxov");
-    const labeled = coins.filter((c, i) => i < (W < 500 ? 8 : 12) || c.held);
+    const labeled = coins.filter((c, i) => i < (W < 500 ? 6 : 10) || c.held);
     const mkLb = (c, ctr) => { const d = document.createElement("div"); d.className = "gxlb" + (ctr ? " ctr" : "");
       d.innerHTML = `${c.held ? "<i></i>" : ""}<span class="s${zh ? " zh" : ""}${ctr ? " y" : ""}">${esc(lbl(c))}</span><span class="c ${c.ch >= 0 ? "u" : "d"}">${pct(c.ch)}</span>`; lbWrap.appendChild(d); return d; };
     labeled.forEach((c) => (c.el = mkLb(c)));
     const ctrEl = mkLb(center, true);
     const armEls = (data.groups || []).map((g, k) => { const d = document.createElement("div"); d.className = "gxarm"; d.textContent = g; lbWrap.appendChild(d); return { k, d }; });
     const mover = coins.slice(0, 40).filter((c) => isFinite(c.ch)).sort((a, b) => Math.abs(b.ch) - Math.abs(a.ch))[0];
-    if (mover) { const b = $(".gxmv"); b.hidden = false; b.innerHTML = `今日異動最大 <b class="${mover.ch >= 0 ? "u" : "d"}">${esc(lbl(mover))} ${pct(mover.ch)}</b>`; b.addEventListener("click", () => goTo(mover)); }
+    if (data.idx) $(".gxhud").innerHTML = `<div class="l"><small>${esc(data.idx.n === "BTC" ? "BITCOIN" : data.idx.n === "S&P 500" ? "S&P 500" : "TAIEX　加權指數")}</small><b>${data.idx.cur || ""}${pxf(data.idx.px)}<em class="${data.idx.ch >= 0 ? "u" : "d"}">${pct(data.idx.ch)}</em></b></div><div class="r"><i></i>${esc(data.date)}</div>`;
+    { const ranked = coins.slice(0, 40).filter((c) => isFinite(c.ch)), up = ranked.slice().sort((a, b) => b.ch - a.ch)[0], dn = ranked.slice().sort((a, b) => a.ch - b.ch)[0], h = [center, ...coins].find((c) => c.held);
+      const pk = (k, c) => c && { k, sym: c.sym, name: lbl(c), zh, ch: c.ch, chs: pct(c.ch) };
+      if (opt.onInfo) opt.onInfo(`${data.src}・${data.when}`, [pk("漲最多", up), pk("跌最多", dn), h ? pk("你持有", h) : pk("中心", center)].filter(Boolean)); }
 
     // ── 點星看資料 ──
     function showCard(c) {   // 資料卡交給頁面畫在銀河下方（不蓋在畫布上）
@@ -342,19 +357,22 @@ export async function mountGalaxy(host, opt = {}) {
         const cand = [[14, -30], [-bw - 14, -30], [14, 14], [-bw - 14, 14], [14, -56], [-bw - 14, -56], [14, 40], [-bw - 14, 40]];
         let pick = null;
         for (const [ox, oy] of cand) { const x = s.x + ox, y = s.y + oy;
-          if (x < 8 || x + bw > W - 8 || y < 10 || y + bh > H - 92) continue;
+          if (x < 12 || x + bw > W - 12 || y < 58 || y + bh > H - 36) continue;
           if (boxes.some((b) => x < b.x + b.w + 6 && x + bw + 6 > b.x && y < b.y + b.h + 4 && y + bh + 4 > b.y)) continue;
           pick = [x, y, ox]; break; }
         if (!pick) { el.style.opacity = 0; return; }
         const [x, y, ox] = pick; boxes.push({ x, y, w: bw, h: bh }); el.style.opacity = a; el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
         const ax = ox > 0 ? x : x + bw, ay = y + bh;
-        svg += `<polyline points="${s.x.toFixed(1)},${s.y.toFixed(1)} ${ax.toFixed(1)},${ay.toFixed(1)}" fill="none" stroke="rgba(200,225,245,${(a * 0.45).toFixed(2)})" stroke-width="1"/>`; };
+        const dx = ax - s.x, dy = ay - s.y, dl = Math.hypot(dx, dy) || 1, sx = s.x + dx / dl * 7, sy = s.y + dy / dl * 7;
+        svg += `<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="rgba(200,225,245,${(a * 0.38).toFixed(2)})" stroke-width=".75"/><circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="1.4" fill="rgba(220,235,250,${(a * 0.8).toFixed(2)})"/>`; };
       { const s = proj(tmp.set(0, 0, 0)); ctrEl.style.opacity = 0; if (s.vis && la > 0.02) { const rb = Math.max(bhPx * 1.6, 20), bw = ctrEl.offsetWidth || 110, x = clamp(s.x - bw / 2, 8, W - bw - 8), y = s.y - rb - 30;
         ctrEl.style.opacity = la * (selC && selC !== center ? 0.25 : 1); ctrEl.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; boxes.push({ x, y, w: bw, h: 18 }, { x: s.x - rb, y: s.y - rb, w: rb * 2, h: rb * 2 }); } }
       if (selC && selC !== center && selC.el) place(selC.el, coinPos(selC, T, p), false);
       labeled.forEach((c) => { if (c !== selC) place(c.el, coinPos(c, T, p), !!selC); });
       armEls.forEach(({ k, d }) => { const r = RMAX + 0.6, a = armAng(k) + r * 0.42 + ROT(r, T), s = proj(tmp.set(Math.cos(a) * r, 0, Math.sin(a) * r));
-        if (!s.vis || la < 0.02) { d.style.opacity = 0; return; } const w = d.offsetWidth || 60; d.style.opacity = la * (selC ? 0.3 : 0.9); d.style.transform = `translate(${clamp(s.x - w / 2, 8, W - w - 8).toFixed(1)}px,${clamp(s.y - 6, 10, H - 100).toFixed(1)}px)`; });
+        if (!s.vis || la < 0.02) { d.style.opacity = 0; return; } const w = d.offsetWidth || 60, x = clamp(s.x - w / 2, 12, W - w - 12), y = clamp(s.y - 6, 58, H - 46);
+        if (boxes.some((b) => x < b.x + b.w + 6 && x + w + 6 > b.x && y < b.y + b.h + 4 && y + 12 + 4 > b.y)) { d.style.opacity = 0; return; }   // 族群名稱不壓到標籤
+        boxes.push({ x, y, w, h: 12 }); d.style.opacity = la * (selC ? 0.3 : 0.9); d.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; });
       if (selC && selC !== center) { const s = proj(coinPos(selC, T, p)); if (s.vis) { const g = 20, L = 7, col = selC.ch >= 0 ? "255,90,100" : "53,208,138";
         svg += `<path d="M${s.x - g} ${s.y - g + L}V${s.y - g}H${s.x - g + L}M${s.x + g - L} ${s.y - g}H${s.x + g}V${s.y - g + L}M${s.x + g} ${s.y + g - L}V${s.y + g}H${s.x + g - L}M${s.x - g + L} ${s.y + g}H${s.x - g}V${s.y + g - L}" fill="none" stroke="rgb(${col})" stroke-width="1.5"/>
           <circle cx="${s.x}" cy="${s.y}" r="${g * 1.55}" fill="none" stroke="rgba(${col},.4)" stroke-width="1" stroke-dasharray="2 6" transform="rotate(${(-T * 50).toFixed(1)} ${s.x} ${s.y})"/>`; } }
@@ -364,6 +382,7 @@ export async function mountGalaxy(host, opt = {}) {
     window.__GX_STEP = (t) => { window.__GX_T = t; frame(performance.now()); cancelAnimationFrame(raf); };
     window.__GX_DBG = () => ({ az: cam.az, el: cam.el, dist: cam.dist, tg: cam.tg.toArray(), pos: camera.position.toArray(), bh: grade.uniforms.uBH.value.toArray(), band: grade.uniforms.uBand.value.toArray(), fade: grade.uniforms.uFade.value, W, H });
     window.__GX_RUN = () => { window.__GX_T = null; kick(); };
+    ctl.select = (sym) => { const c = sym === center.sym ? center : coins.find((x) => x.sym === sym); if (c) goTo(c); };
     window.__GX_TAP = (sym) => { const c = sym === center.sym ? center : coins.find((x) => x.sym === sym); if (c) goTo(c); };
     raf = requestAnimationFrame(frame);
   }

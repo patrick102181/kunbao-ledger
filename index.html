@@ -176,7 +176,14 @@ main,.card{min-width:0}
 .gxd .g div:first-child{border-left:0}
 .gxd .g small{display:block;font-size:11px;color:var(--muted);line-height:1.3}
 .gxd .g b{display:block;font-family:var(--f-num);font-weight:500;font-size:16px;line-height:1.3;margin-top:2px;font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
-.gxd.empty0{display:flex;align-items:center;justify-content:center;height:44px;font-size:13px;color:var(--muted)}
+.gxpk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1.5px solid var(--ink);border-top:0;background:var(--card)}
+.gxpk button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:70px;padding:0 4px;border:0;border-left:1.5px solid var(--ink);background:none;color:var(--ink);cursor:pointer;min-width:0}
+.gxpk button:first-child{border-left:0}
+.gxpk small{font-size:11px;color:var(--muted);line-height:1;letter-spacing:.08em}
+.gxpk b{font-size:15px;font-weight:700;line-height:1.1;max-width:100%;overflow:hidden;white-space:nowrap}
+.gxpk b.en{font-family:var(--f-num);font-weight:600;letter-spacing:.04em}
+.gxpk em{font-style:normal;font-family:var(--f-num);font-weight:500;font-size:13px;line-height:1}
+.gxhint{font-size:12px;color:var(--muted);margin-top:8px;text-align:center}
 .aiout{white-space:pre-wrap;font-size:14px;background:var(--paper);border-left:4px solid var(--blue);padding:10px 12px}
 /* 高手怎麼看：4 個情境一排、心法是灰底框、每則語錄 = 粗體白話一句＋兩行灰字原話（點了展開） */
 .tds{display:flex;gap:8px;margin-top:10px}
@@ -1015,11 +1022,11 @@ function gxCard() {
   return `<div class="card" id="gxCard"><h2>市場銀河<span class="r" id="gxWhen">${esc(GX.when)}</span></h2>
     <div class="seg">${[["tw", "台股"], ["us", "美股"], ["cr", "幣圈"]].map(([k, n]) => `<button type="button" data-gx="${k}" class="${GX.mode === k ? "on" : ""}" onclick="kbGxMode('${k}')">${n}</button>`).join("")}</div>
     <div class="gxslot" id="gxSlot"></div><div id="gxDetail">${gxDetail()}</div>
-    <p class="tiny" style="margin:10px 0 0">中心黑洞是市值最大的一檔（幣圈是 BTC），其他依市值排在旋臂上${GX.mode === "cr" ? "" : "，旋臂是族群"}。星點越大市值越大、紅漲綠跌，你持有的標黃色。只是把行情畫出來，不是買賣訊號。</p></div>`;
+    <p class="tiny" style="margin:10px 0 0">中心黑洞是市值最大的一檔，其他依市值排在旋臂上（台股、美股的旋臂是族群）。星點越大市值越大、紅漲綠跌、閃爍＝交易特別熱，你持有的標黃色。只是把行情畫出來，不是買賣訊號。</p></div>`;
 }
 function gxDetail() {
   const d = GX.sel;
-  if (!d) return `<div class="gxd empty0">點一顆星，下面會顯示它的資料</div>`;
+  if (!d) return (GX.picks && GX.picks.length ? `<div class="gxpk">${GX.picks.map((p) => `<button type="button" onclick="kbGxPick('${esc(p.sym)}')"><small>${esc(p.k)}</small><b class="${p.zh ? "" : "en"}">${esc(p.name)}</b><em class="${p.ch >= 0 ? "up" : "down"}">${p.ch >= 0 ? "▲" : "▼"}${isNum(p.ch) ? Math.abs(p.ch).toFixed(2) + "%" : ""}</em></button>`).join("")}</div>` : "") + `<p class="gxhint">左右拖可以轉・點一顆星看資料</p>`;
   return `<div class="gxd"><div class="t"><b class="${d.zh ? "zh" : ""}">${esc(d.name)}</b><span>${esc(d.sub)}</span>${d.held ? "<i>持有</i>" : ""}</div>
     <div class="p"><b>${esc(d.price)}<small>${esc(d.unit)}</small></b><em class="${d.ch >= 0 ? "up" : "down"}">${d.ch >= 0 ? "▲" : "▼"}${isNum(d.ch) ? Math.abs(d.ch).toFixed(2) + "%" : ""}</em></div>
     <div class="g">${d.cells.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join("")}</div></div>`;
@@ -1033,15 +1040,16 @@ function gxMount() {
   const key = GX.mode + ":" + (GX.mode === "cr" ? "cr" : d ? d.updated || "1" : "none");
   if (GX.key === key && (GX.pending || (GX.ctl && !GX.ctl.failed))) { if (GX.ctl) GX.ctl.resume(); return; }   // 同一個市場已經在跑或正在載入
   if (GX.mode !== "cr" && !d) return;   // 市場資料還沒到，等下次重畫
-  GX.key = key; GX.sel = null; { const e = document.getElementById("gxDetail"); if (e) e.innerHTML = gxDetail(); } if (GX.ctl) { GX.ctl.destroy(); GX.ctl = null; }
+  GX.key = key; GX.sel = null; GX.picks = []; { const e = document.getElementById("gxDetail"); if (e) e.innerHTML = gxDetail(); } if (GX.ctl) { GX.ctl.destroy(); GX.ctl = null; }
   const held = { tw: [], us: [], cr: [] };
   try { holdings().filter((h) => h.sh > 0).forEach((h) => { const k = h.m === "TW" ? "tw" : h.m === "US" ? "us" : h.m === "CR" ? "cr" : null; if (k) held[k].push(h.sym); }); } catch (e) {}
   const my = ++GX.busy; GX.pending = true;
-  import("./galaxy.js").then((m) => m.mountGalaxy(GX.host, { mode: GX.mode, held, tw: R.tw, us: R.us, onInfo: (t) => { GX.when = t; const e = document.getElementById("gxWhen"); if (e) e.textContent = t; },
+  import("./galaxy.js").then((m) => m.mountGalaxy(GX.host, { mode: GX.mode, held, tw: R.tw, us: R.us, onInfo: (t, picks) => { GX.when = t; GX.picks = picks || []; const e = document.getElementById("gxWhen"); if (e) e.textContent = t; const g = document.getElementById("gxDetail"); if (g && !GX.sel) g.innerHTML = gxDetail(); },
       onSelect: (d) => { GX.sel = d; const e = document.getElementById("gxDetail"); if (e) e.innerHTML = gxDetail(); } }))
     .then((c) => { if (my !== GX.busy) { c.destroy(); return; } GX.pending = false; GX.ctl = c; })
     .catch((e) => { if (my === GX.busy) GX.pending = false; GX.key = ""; GX.host.innerHTML = `<div style="color:#8fa6bd;font-size:13px;padding:20px;text-align:center">銀河載入失敗：${esc(e.message || e)}</div>`; });
 }
+window.kbGxPick = (sym) => { if (GX.ctl && GX.ctl.select) GX.ctl.select(sym); };
 window.kbGxMode = (m) => {
   if (GX.mode === m) return; GX.mode = m; GX.when = ""; try { localStorage.setItem("kbGxMode", m); } catch (e) {}
   document.querySelectorAll("#gxCard [data-gx]").forEach((b) => b.classList.toggle("on", b.dataset.gx === m));
