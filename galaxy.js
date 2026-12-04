@@ -77,6 +77,10 @@ const CSS = `
 @keyframes gxBlink{50%{opacity:.25}}
 .gxroot .gxfoot{position:absolute;left:16px;right:16px;bottom:13px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;font:500 9.5px/1 Jost,"Noto Sans TC",sans-serif;letter-spacing:.2em;color:#5f7a92}
 .gxroot .gxfoot .rp{display:flex;align-items:center;gap:7px}
+.gxroot .gxfoot{transition:opacity .3s}.gxroot.gxsel .gxfoot{opacity:0}
+.gxroot .gxback{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:7px;height:32px;padding:0 16px;margin:0;border:1px solid rgba(200,225,245,.5);border-radius:16px;background:rgba(4,9,16,.78);color:#dce9f5;font:600 12px/1 Jost,"Noto Sans TC",sans-serif;letter-spacing:.12em;text-indent:.12em;white-space:nowrap;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s;-webkit-tap-highlight-color:transparent}
+.gxroot .gxback svg{display:block;flex:none}
+.gxroot.gxsel .gxback{opacity:1;pointer-events:auto}
 .gxroot .gxfoot .rp i{display:block;width:64px;height:3px;background:linear-gradient(90deg,#19e08a,#2a3a48 50%,#ff3348)}
 .gxroot svg.gxov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .gxroot .gxlb{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;will-change:transform;line-height:1;padding:0 0 4px;border-bottom:.75px solid rgba(200,225,245,.35)}
@@ -98,7 +102,8 @@ export async function mountGalaxy(host, opt = {}) {
   const root = document.createElement("div"); root.className = "gxroot"; root.setAttribute("role", "img"); root.setAttribute("aria-label", MODES[mode][1]);
   root.innerHTML = `<div class="gxmsg">載入銀河中…</div><svg class="gxov"></svg><div class="gxlbs"></div>
     <div class="gxfr"><i></i><i></i><i></i><i></i></div><div class="gxhud"></div>
-    <div class="gxfoot"><span>星越大・市值越大</span><span class="rp">跌<i></i>漲</span></div>`;
+    <div class="gxfoot"><span>星越大・市值越大</span><span class="rp">跌<i></i>漲</span></div>
+    <button type="button" class="gxback"><svg width="11" height="11" viewBox="0 0 11 11"><path d="M1 4V1h3M10 4V1H7M1 7v3h3M10 7v3H7" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>回到全景</button>`;
   host.innerHTML = ""; host.appendChild(root);
   const $ = (s) => root.querySelector(s);
   let alive = true, raf = 0, paused = false, kick = null; const cleanup = [];
@@ -235,7 +240,7 @@ export async function mountGalaxy(host, opt = {}) {
     cg.setAttribute("position", new THREE.BufferAttribute(cP, 3)); cg.setAttribute("aS", new THREE.BufferAttribute(cS, 1)); cg.setAttribute("aC", new THREE.BufferAttribute(cC, 3));
     const CK = lite ? 0.5 : 0.28;
     const coinMat = new THREE.ShaderMaterial({ uniforms: { uS: { value: PXK() * CK } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: `attribute float aS;attribute vec3 aC;uniform float uS;varying vec3 vC;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;vC=aC;gl_PointSize=clamp(aS*uS/(-mv.z),16.,300.);}`,
+      vertexShader: `attribute float aS;attribute vec3 aC;uniform float uS;varying vec3 vC;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;vC=aC;gl_PointSize=clamp(aS*uS/(-mv.z),16.,120.);}`,
       fragmentShader: `varying vec3 vC;void main(){vec2 d=gl_PointCoord-.5;float r=length(d)*2.;float core=smoothstep(.16,0.,r);float halo=exp(-r*r*7.)*.6;
         float spike=(exp(-abs(d.x)*90.)+exp(-abs(d.y)*90.))*exp(-r*2.5)*.45;float ring=smoothstep(.07,0.,abs(r-.5))*.55;float a=core*1.5+halo+spike+ring;if(a<.01)discard;gl_FragColor=vec4(vC*a+vec3(core*.9),1.);}` });
     coinMat.userData.scale = CK; mats.push(coinMat);
@@ -290,7 +295,7 @@ export async function mountGalaxy(host, opt = {}) {
         price: data.cur + pxf(c.px), unit: data.unit.trim(), ch: c.ch, chs: pct(c.ch), cells });
     }
     const hideCard = () => { if (!root.classList.contains("gxsel")) return; root.classList.remove("gxsel"); if (opt.onSelect) opt.onSelect(null); follow = null; fly = { c: null, t0: performance.now(), from: cam.tg.clone(), d0: cam.dist, d1: endR, e0: cam.el, e1: 0.8 }; };
-    function goTo(c) { fly = { c, t0: performance.now(), from: cam.tg.clone(), d0: cam.dist, d1: c === center ? 4.2 : 3.4, e0: cam.el, e1: c === center ? 0.25 : 0.42 }; follow = c === center ? null : c; showCard(c); }
+    function goTo(c) { fly = { c, t0: performance.now(), from: cam.tg.clone(), d0: cam.dist, d1: c === center ? 4.6 : 4.4, e0: cam.el, e1: c === center ? 0.25 : 0.42 }; follow = c === center ? null : c; showCard(c); }
     let down = null, vaz = 0;
     const pd = (e) => { down = { x: e.clientX, y: e.clientY, az: cam.az, lx: e.clientX, drag: false }; };
     const pm = (e) => { if (!down) return; const dx = e.clientX - down.x, dy = e.clientY - down.y;
@@ -306,6 +311,18 @@ export async function mountGalaxy(host, opt = {}) {
       if (best) goTo(best); else hideCard();
     };
     const pc = () => { down = null; };
+    // 兩指縮放（手機）／觸控板捏合（電腦）；放到夠遠就自動回全景
+    const ZMIN = 2.2, ZMAX = endR * 1.3; let pinch = null;
+    const tdist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const zoomTo = (d) => { if (T < INTRO) return; fly = null; cam.dist = clamp(d, ZMIN, ZMAX); };
+    const zoomEnd = () => { if (root.classList.contains("gxsel") && cam.dist > endR * 0.6) hideCard(); };
+    const ts = (e) => { if (e.touches.length === 2) { e.preventDefault(); down = null; pinch = { d0: tdist(e.touches) || 1, cd: cam.dist }; } };
+    const tm = (e) => { if (pinch && e.touches.length === 2) { e.preventDefault(); zoomTo(pinch.cd * pinch.d0 / (tdist(e.touches) || 1)); } };
+    const te = (e) => { if (pinch && e.touches.length < 2) { pinch = null; zoomEnd(); } };
+    let wt = 0; const wh = (e) => { if (!e.ctrlKey) return; e.preventDefault(); zoomTo(cam.dist * Math.exp(e.deltaY * 0.01)); clearTimeout(wt); wt = setTimeout(zoomEnd, 250); };
+    const cv = renderer.domElement;
+    cv.addEventListener("touchstart", ts, { passive: false }); cv.addEventListener("touchmove", tm, { passive: false }); cv.addEventListener("touchend", te); cv.addEventListener("touchcancel", te); cv.addEventListener("wheel", wh, { passive: false });
+    $(".gxback").addEventListener("click", (e) => { e.stopPropagation(); hideCard(); });
     renderer.domElement.addEventListener("pointerdown", pd); renderer.domElement.addEventListener("pointermove", pm); renderer.domElement.addEventListener("pointerup", pu); renderer.domElement.addEventListener("pointercancel", pc);
     const onResize = () => { if (!root.clientWidth) return; W = root.clientWidth; H = root.clientHeight; camera.aspect = W / H; camera.updateProjectionMatrix(); renderer.setSize(W, H); composer.setSize(W, H); grade.uniforms.uAsp.value = W / H; mats.forEach((m) => { if (m.uniforms.uS) m.uniforms.uS.value = PXK() * m.userData.scale; }); };
     const ro = new ResizeObserver(onResize); ro.observe(root); cleanup.push(() => ro.disconnect());

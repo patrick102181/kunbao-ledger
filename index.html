@@ -1026,7 +1026,7 @@ function gxCard() {
 }
 function gxDetail() {
   const d = GX.sel;
-  if (!d) return (GX.picks && GX.picks.length ? `<div class="gxpk">${GX.picks.map((p) => `<button type="button" onclick="kbGxPick('${esc(p.sym)}')"><small>${esc(p.k)}</small><b class="${p.zh ? "" : "en"}">${esc(p.name)}</b><em class="${p.ch >= 0 ? "up" : "down"}">${p.ch >= 0 ? "▲" : "▼"}${isNum(p.ch) ? Math.abs(p.ch).toFixed(2) + "%" : ""}</em></button>`).join("")}</div>` : "") + `<p class="gxhint">左右拖可以轉・點一顆星看資料</p>`;
+  if (!d) return (GX.picks && GX.picks.length ? `<div class="gxpk">${GX.picks.map((p) => `<button type="button" onclick="kbGxPick('${esc(p.sym)}')"><small>${esc(p.k)}</small><b class="${p.zh ? "" : "en"}">${esc(p.name)}</b><em class="${p.ch >= 0 ? "up" : "down"}">${p.ch >= 0 ? "▲" : "▼"}${isNum(p.ch) ? Math.abs(p.ch).toFixed(2) + "%" : ""}</em></button>`).join("")}</div>` : "") + `<p class="gxhint">左右拖轉・兩指縮放・點一顆星看資料</p>`;
   return `<div class="gxd"><div class="t"><b class="${d.zh ? "zh" : ""}">${esc(d.name)}</b><span>${esc(d.sub)}</span>${d.held ? "<i>持有</i>" : ""}</div>
     <div class="p"><b>${esc(d.price)}<small>${esc(d.unit)}</small></b><em class="${d.ch >= 0 ? "up" : "down"}">${d.ch >= 0 ? "▲" : "▼"}${isNum(d.ch) ? Math.abs(d.ch).toFixed(2) + "%" : ""}</em></div>
     <div class="g">${d.cells.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join("")}</div></div>`;
