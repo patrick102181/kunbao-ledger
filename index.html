@@ -1022,7 +1022,7 @@ function gxCard() {
   return `<div class="card" id="gxCard"><h2>市場城市<span class="r" id="gxWhen">${esc(GX.when)}</span></h2>
     <div class="seg">${[["tw", "台股"], ["us", "美股"], ["cr", "幣圈"]].map(([k, n]) => `<button type="button" data-gx="${k}" class="${GX.mode === k ? "on" : ""}" onclick="kbGxMode('${k}')">${n}</button>`).join("")}</div>
     <div class="gxslot" id="gxSlot"></div><div id="gxDetail">${gxDetail()}</div>
-    <p class="tiny" style="margin:10px 0 0">每棟樓是一檔，樓越高市值越大，市值越大蓋得越靠中間；樓頂燈紅漲綠跌、燈在閃＝交易特別熱，你持有的樓頂有黃色光柱。只是把行情畫出來，不是買賣訊號。</p></div>`;
+    <p class="tiny" style="margin:10px 0 0">每棟樓是一檔，樓越高市值越大；台股、美股依族群分成幾個街區，市值越大蓋得越靠中間；樓頂燈紅漲綠跌、燈在閃＝交易特別熱，你持有的樓頂有黃色光柱，右上「只看持股」可以只亮你持有的。只是把行情畫出來，不是買賣訊號。</p></div>`;
 }
 function gxDetail() {
   const d = GX.sel;

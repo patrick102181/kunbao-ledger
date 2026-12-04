@@ -87,6 +87,8 @@ const CSS = `
 .gxroot .gxback{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:7px;height:32px;padding:0 16px;margin:0;border:1px solid rgba(200,225,245,.5);border-radius:16px;background:rgba(4,9,16,.78);color:#dce9f5;font:600 12px/1 Jost,"Noto Sans TC",sans-serif;letter-spacing:.12em;text-indent:.12em;white-space:nowrap;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s;-webkit-tap-highlight-color:transparent}
 .gxroot .gxback svg{display:block;flex:none}
 .gxroot.gxsel .gxback{opacity:1;pointer-events:auto}
+.gxroot .gxheld{position:absolute;right:14px;top:32px;display:flex;align-items:center;justify-content:center;height:22px;padding:0 10px;margin:0;border:1px solid rgba(242,191,30,.55);border-radius:11px;background:rgba(4,9,16,.7);color:#f2bf1e;font:600 11px/1 "Noto Sans TC",sans-serif;letter-spacing:.12em;text-indent:.12em;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.gxroot .gxheld[hidden]{display:none}.gxroot .gxheld.on{background:#f2bf1e;color:#0b0f16;border-color:#f2bf1e}
 .gxroot .gxfoot .rp i{display:block;width:64px;height:3px;background:linear-gradient(90deg,#19e08a,#2a3a48 50%,#ff3348)}
 .gxroot svg.gxov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .gxroot .gxlb{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;will-change:transform;line-height:1;padding:4px 7px 5px;background:rgba(3,6,12,.66);border-bottom:1px solid rgba(200,225,245,.4)}
@@ -96,6 +98,7 @@ const CSS = `
 .gxroot .gxlb .s.y{color:#f2bf1e}
 .gxroot .gxlb i{display:inline-block;width:6px;height:6px;background:#f2bf1e;margin-right:6px;vertical-align:1px}
 .gxroot .gxlb.ctr{border-bottom-color:rgba(230,238,248,.7)}.gxroot .gxlb.ctr .s{font-size:14px}
+.gxroot .gxdist{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;will-change:transform;font:600 10.5px/1 "Noto Sans TC",sans-serif;letter-spacing:.22em;text-indent:.22em;color:var(--gxacc,#9fb6cc);padding:4px 6px 4px 5px;border:1px solid var(--gxacc,#9fb6cc);border-color:color-mix(in srgb,var(--gxacc) 45%,transparent);background:rgba(3,6,12,.6)}
 .gxroot .gxarm{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font-size:9.5px;letter-spacing:.28em;color:#4f6a82;will-change:transform}
 .gxroot .gxmsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-size:13px;color:#7f9bb3;letter-spacing:.14em;line-height:1.9;width:80%}
 `;
@@ -109,6 +112,7 @@ export async function mountCity(host, opt = {}) {
   root.innerHTML = `<div class="gxmsg">載入城市中…</div><svg class="gxov"></svg><div class="gxlbs"></div>
     <div class="gxfr"><i></i><i></i><i></i><i></i></div><div class="gxhud"></div>
     <div class="gxfoot"><span>樓高＝市值・越亮＝漲跌越大</span><span class="rp">跌<i></i>漲</span></div>
+    <button type="button" class="gxheld" hidden>只看持股</button>
     <button type="button" class="gxback"><svg width="11" height="11" viewBox="0 0 11 11"><path d="M1 4V1h3M10 4V1H7M1 7v3h3M10 7v3H7" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>回到全景</button>`;
   host.innerHTML = ""; host.appendChild(root);
   const $ = (s) => root.querySelector(s);
@@ -162,14 +166,26 @@ export async function mountCity(host, opt = {}) {
     const zh = mode === "tw", lbl = (c) => (zh ? c.name : c.sym);
     const capC = Math.max(center.cap || 0, ...others.map((c) => c.cap || 0), 1), SP = 1.6, HMAX = 12;
     const hOf = (cap, sym) => 0.7 + hash(sym + "h") * 0.5 + HMAX * Math.pow(Math.max(cap || 0, 0) / capC, 0.42);   // 小樓高度稍微錯開，不會整片方塊
-    const RG = Math.ceil(Math.sqrt(others.length + 1) / 2) + 1, cells = [];
-    for (let gx = -RG; gx <= RG; gx++) for (let gz = -RG; gz <= RG; gz++) if (gx || gz) cells.push([gx, gz, Math.hypot(gx, gz) + hash(gx + "," + gz) * 0.4]);
+    // 台股、美股依族群分成幾個街區（扇形），族群之間留一條大道；幣圈沒有族群，市值越大越靠中間
+    const groups = data.groups && data.groups.length > 1 ? data.groups : null;
+    const RG = Math.ceil(Math.sqrt(others.length + 1) / 2) + (groups ? 3 : 1), cells = [];
+    for (let gx = -RG; gx <= RG; gx++) for (let gz = -RG; gz <= RG; gz++) if (gx || gz) cells.push([gx, gz, Math.hypot(gx, gz) + hash(gx + "," + gz) * 0.4, Math.atan2(gz, gx)]);
     cells.sort((a, b) => a[2] - b[2]);
     const isHot = (c) => c.cap > 0 && c.vol / c.cap > (mode === "cr" ? 0.25 : 0.02);
-    const coins = others.map((c, i) => { const [gx, gz] = cells[i];
-      return { ...c, x: gx * SP, z: gz * SP, w: i < 8 ? 1.2 : i < 30 ? 1.02 : 0.88, h: hOf(c.cap, c.sym), hot: isHot(c), seed: hash(c.sym + "s"), held: held.has(String(c.sym).toUpperCase()) }; });
+    const mkB = (c, cell) => ({ ...c, x: cell[0] * SP, z: cell[1] * SP, w: c.rank <= 9 ? 1.2 : c.rank <= 31 ? 1.02 : 0.88, h: hOf(c.cap, c.sym), hot: isHot(c), seed: hash(c.sym + "s"), held: held.has(String(c.sym).toUpperCase()) });
+    let coins, districts = [];
+    if (!groups) coins = others.map((c, i) => mkB(c, cells[i]));
+    else {
+      const used = new Set(), byG = groups.map((g, k) => others.filter((c) => c.arm === k).sort((a, b) => b.cap - a.cap));
+      let a0 = -Math.PI * 0.75; coins = [];
+      byG.forEach((list, k) => { if (!list.length) return; const span = (2 * Math.PI * list.length) / others.length, mid = a0 + span / 2, half = span / 2; a0 += span;
+        const inW = cells.filter((c) => { const d = Math.abs(Math.atan2(Math.sin(c[3] - mid), Math.cos(c[3] - mid))); return !used.has(c) && d < half - 0.62 / Math.max(c[2], 1); });   // 扇形邊緣留空＝大道
+        let rMax = 0; list.forEach((c, i) => { const cell = inW[i] || cells.find((x) => !used.has(x)); used.add(cell); coins.push(mkB(c, cell)); rMax = Math.max(rMax, Math.hypot(cell[0], cell[1])); });
+        districts.push({ name: groups[k], pos: new THREE.Vector3(Math.cos(mid) * (rMax + 1.4) * SP, 0, Math.sin(mid) * (rMax + 1.4) * SP) }); });
+      coins.sort((a, b) => b.cap - a.cap);
+    }
     Object.assign(center, { x: 0, z: 0, w: 1.45, h: hOf(center.cap, center.sym) + 0.6, hot: isHot(center), seed: hash(center.sym + "s"), held: held.has(String(center.sym).toUpperCase()) });
-    const all = [center, ...coins], CITY = (RG + 0.6) * SP;
+    const all = [center, ...coins], CITY = Math.max(...coins.map((c) => Math.hypot(c.x, c.z))) + SP;
     const coinPos = (c, t, o) => o.set(c.x, c.h + 0.18, c.z);
     const UP = new THREE.Color("#ff3348"), DN = new THREE.Color("#19e08a"), FLAT = new THREE.Color("#a9c6e2");
     const NEU = [0.16, 0.2, 0.27];   // 幾乎沒動的樓：中性的灰藍玻璃色；漲跌越大越紅／越綠、越亮，一眼就看到動最多的
@@ -267,7 +283,7 @@ export async function mountCity(host, opt = {}) {
     }
 
     // ── 鏡頭：開場從街上升起拉遠，之後交給手指 ──
-    const cam = { az: 0.6, el: 0.62, dist: W < H ? 40 : 31, tg: new THREE.Vector3(0, 3.6, 0) };   // 自己管鏡頭：只左右轉，上下滑留給頁面捲動
+    const cam = { az: 0.6, el: 0.62, dist: Math.max(W < H ? 40 : 31, CITY * (W < H ? 3.3 : 2.6)), tg: new THREE.Vector3(0, 3.6, 0) };   // 自己管鏡頭：只左右轉，上下滑留給頁面捲動
     const endR = cam.dist, INTRO = 3.4, EL0 = 0.62, HOME = new THREE.Vector3(0, 3.6, 0);
     let follow = null, fly = null;
     const tmp = new THREE.Vector3(), pv = new THREE.Vector3();
@@ -282,7 +298,7 @@ export async function mountCity(host, opt = {}) {
       d.innerHTML = `${c.held ? "<i></i>" : ""}<span class="s${zh ? " zh" : ""}${c.held ? " y" : ""}">${esc(lbl(c))}</span><span class="c ${c.ch >= 0 ? "u" : "d"}">${pct(c.ch)}</span>`; lbWrap.appendChild(d); return d; };
     labeled.forEach((c) => (c.el = mkLb(c)));
     const ctrEl = mkLb(center, true);
-    const armEls = [];
+    const armEls = districts.map((g) => { const d = document.createElement("div"); d.className = "gxdist"; d.textContent = g.name; lbWrap.appendChild(d); return { d, pos: g.pos }; });
     const mover = coins.slice(0, 40).filter((c) => isFinite(c.ch)).sort((a, b) => Math.abs(b.ch) - Math.abs(a.ch))[0];
     if (data.idx) $(".gxhud").innerHTML = `<div class="l"><small>${esc(data.idx.n === "BTC" ? "BITCOIN" : data.idx.n === "S&P 500" ? "S&P 500" : "TAIEX　加權指數")}</small><b>${data.idx.cur || ""}${pxf(data.idx.px)}<em class="${data.idx.ch >= 0 ? "u" : "d"}">${pct(data.idx.ch)}</em></b></div><div class="r"><i></i>${esc(data.date)}</div>`;
     { const ranked = coins.slice(0, 40).filter((c) => isFinite(c.ch)), up = ranked.slice().sort((a, b) => b.ch - a.ch)[0], dn = ranked.slice().sort((a, b) => a.ch - b.ch)[0], h = [center, ...coins].find((c) => c.held);
@@ -335,7 +351,8 @@ export async function mountCity(host, opt = {}) {
     cleanup.push(() => { renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss(); });
 
     // ── 每一格 ──
-    const t0 = performance.now(); let T = 0, bhPx = 0, litSel = null;
+    const t0 = performance.now(); let T = 0, bhPx = 0, litSel = null, heldOnly = false;
+    { const hb = $(".gxheld"); if (all.some((c) => c.held)) { hb.hidden = false; hb.addEventListener("click", (e) => { e.stopPropagation(); heldOnly = !heldOnly; hb.classList.toggle("on", heldOnly); litSel = 0; kick(); }); } }   // 只看持股：其他樓變暗、只標持有的
     const p = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
     function frame(now) {
       raf = 0;
@@ -354,7 +371,7 @@ export async function mountCity(host, opt = {}) {
       camera.lookAt(cam.tg);
       camera.updateMatrixWorld();
       mats.forEach((m) => { if (m.uniforms.uT) m.uniforms.uT.value = T; });
-      { const sc = fly ? fly.c : follow; if (sc !== litSel) { litSel = sc; all.forEach((c, i) => { const k = chCol(c), f = !sc ? 1 : c === sc ? 1.7 : 0.5; aCol.set(k.map((v) => Math.min(v * f + (c === sc ? 0.08 : 0), 2.2)), i * 3); }); bG.attributes.aCol.needsUpdate = true; } }   // 選到的那棟變亮、其他變暗
+      { const sc = fly ? fly.c : follow; if (sc !== litSel) { litSel = sc; all.forEach((c, i) => { const k = chCol(c), f = sc ? (c === sc ? 1.7 : 0.5) : heldOnly ? (c.held ? 1.6 : 0.18) : 1; aCol.set(k.map((v) => Math.min(v * f + (c === sc ? 0.08 : 0), 2.2)), i * 3); }); bG.attributes.aCol.needsUpdate = true; } }   // 選到的那棟變亮、其他變暗
       all.forEach((c, i) => { coinPos(c, T, p); cP[i * 3] = p.x; cP[i * 3 + 1] = p.y; cP[i * 3 + 2] = p.z;
         let s = 0.75 + 0.45 * c.w; if (c.hot) s *= 1 + 0.55 * Math.max(0, Math.sin(T * 6 + c.seed * 20));
         if (c === mover) s *= 1.15 + 0.15 * Math.sin(T * 5);
@@ -386,12 +403,17 @@ export async function mountCity(host, opt = {}) {
         const ax = SL[Math.max(0, st.slot)][0] > 0 ? st.x : st.x + bw, ay = st.y + bh, dx = ax - s.x, dy = ay - s.y, dl = Math.hypot(dx, dy) || 1, sx = s.x + dx / dl * 9, sy = s.y + dy / dl * 9;
         svg += `<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="rgba(200,225,245,${(st.a * 0.55).toFixed(2)})" stroke-width=".9"/><circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="1.4" fill="rgba(220,235,250,${(st.a * 0.8).toFixed(2)})"/>`; };
       { const s = proj(coinPos(center, T, tmp)); ctrEl.style.opacity = 0; if (s.vis && la > 0.02) { const rb = 6, bw = ctrEl.offsetWidth || 110, x = clamp(s.x - bw / 2, 8, W - bw - 8), y = clamp(s.y - rb - 30, 58, H - 60);
-        ctrEl.style.opacity = la * (selC && selC !== center ? 0.25 : 1); ctrEl.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; boxes.push({ x, y, w: bw, h: 18 }, { x: s.x - rb, y: s.y - rb, w: rb * 2, h: rb * 2 }); } }
+        ctrEl.style.opacity = la * ((selC && selC !== center) || (heldOnly && !center.held) ? 0.25 : 1); ctrEl.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; boxes.push({ x, y, w: bw, h: 18 }, { x: s.x - rb, y: s.y - rb, w: rb * 2, h: rb * 2 }); } }
       if (selC && selC !== center) { if (!selC.el) selC.el = mkLb(selC); place(selC.el, coinPos(selC, T, p), false); }
       // 放大時改成標「離鏡頭最近、畫面裡看得到的」那幾顆；全景時標固定的那幾顆
       const zoomed = T >= INTRO && cam.dist < endR * 0.55;
-      let show = labeled;
-      if (zoomed) { const cand = [];
+      // 街區名先排（優先），股票標籤再避開它
+      armEls.forEach(({ d, pos }) => { const st = d._s || (d._s = { a: 0 }), s = proj(pos), w = d.offsetWidth || 60, h = d.offsetHeight || 18, x = clamp(s.x - w / 2, 12, W - w - 12), y = clamp(s.y - h / 2, 58, H - 46);
+        const free = s.vis && la > 0.02 && !heldOnly && !zoomed && !boxes.some((b) => x < b.x + b.w + 6 && x + w + 6 > b.x && y < b.y + b.h + 4 && y + h + 4 > b.y);   // 街區名不壓到標籤
+        if (free) boxes.push({ x, y, w, h });
+        st.a += ((free ? la * (selC ? 0.3 : 0.95) : 0) - st.a) * 0.12; d.style.opacity = st.a.toFixed(3); d.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; });
+      let show = heldOnly ? coins.filter((c) => c.held) : labeled;
+      if (zoomed && !heldOnly) { const cand = [];
         for (const c of coins) { if (c === selC) continue; const wp = coinPos(c, T, tmp), s = proj(wp); if (!s.vis || s.x < 10 || s.x > W - 10 || s.y < 60 || s.y > H - 40) continue;
           cand.push([c, camera.position.distanceTo(wp) * (c.el && c.el._s && c.el._s.a > 0.05 ? 0.8 : 1)]); }   // 正在顯示的加分，名單不會一直換
         show = cand.sort((a, b) => a[1] - b[1]).slice(0, W < 500 ? 7 : 12).map((x) => x[0]); }
@@ -399,11 +421,6 @@ export async function mountCity(host, opt = {}) {
       for (const c of coins) if (c.el && c !== selC && !showSet.has(c)) { const st = c.el._s; if (st && st.a > 0) { st.a *= 0.78; if (st.a < 0.01) st.a = 0; c.el.style.opacity = st.a.toFixed(3); } }   // 不在名單裡的淡出
       // 已經顯示中的標籤先排位置（優先權高），沒顯示的才去找空位——避免「回來的標籤把正在顯示的擠掉」一直輪流閃
       show.map((c, i) => [c, i, (c.el && c.el._s && c.el._s.a > 0.05) ? 0 : 1]).sort((a, b) => a[2] - b[2] || a[1] - b[1]).forEach(([c]) => { if (c === selC) return; if (!c.el) c.el = mkLb(c); place(c.el, coinPos(c, T, p), zoomed ? (selC ? 0.8 : 1) : !!selC); });
-      armEls.forEach(({ k, d }) => { const r = RMAX + 0.6, a = armAng(k) + r * PITCH + ROT(r, T), s = proj(tmp.set(Math.cos(a) * r, 0, Math.sin(a) * r));
-        const st = d._s || (d._s = { a: 0 }); const w = d.offsetWidth || 60, x = clamp(s.x - w / 2, 12, W - w - 12), y = clamp(s.y - 6, 58, H - 46);
-        const free = s.vis && la > 0.02 && !boxes.some((b) => x < b.x + b.w + 6 && x + w + 6 > b.x && y < b.y + b.h + 4 && y + 12 + 4 > b.y);   // 族群名稱不壓到標籤
-        if (free) boxes.push({ x, y, w, h: 12 });
-        st.a += ((free ? la * (selC ? 0.3 : 0.9) : 0) - st.a) * 0.12; d.style.opacity = st.a.toFixed(3); d.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; });
       if (selC) { const s = proj(coinPos(selC, T, p)); if (s.vis) { const g = 20, L = 7, col = selC.ch >= 0 ? "255,90,100" : "53,208,138";
         svg += `<path d="M${s.x - g} ${s.y - g + L}V${s.y - g}H${s.x - g + L}M${s.x + g - L} ${s.y - g}H${s.x + g}V${s.y - g + L}M${s.x + g} ${s.y + g - L}V${s.y + g}H${s.x + g - L}M${s.x - g + L} ${s.y + g}H${s.x - g}V${s.y + g - L}" fill="none" stroke="rgb(${col})" stroke-width="1.5"/>
           <circle cx="${s.x}" cy="${s.y}" r="${g * 1.55}" fill="none" stroke="rgba(${col},.4)" stroke-width="1" stroke-dasharray="2 6" transform="rotate(${(-T * 50).toFixed(1)} ${s.x} ${s.y})"/>`; } }
