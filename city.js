@@ -95,7 +95,7 @@ const CSS = `
 .gxroot .gxlb .c{font:400 10.5px/1 Jost,sans-serif;margin-left:7px;letter-spacing:.04em;text-shadow:0 0 6px #000}
 .gxroot .gxlb .s.y{color:#f2bf1e}
 .gxroot .gxlb i{display:inline-block;width:6px;height:6px;background:#f2bf1e;margin-right:6px;vertical-align:1px}
-.gxroot .gxlb.ctr{border-bottom-color:rgba(242,191,30,.6)}
+.gxroot .gxlb.ctr{border-bottom-color:rgba(230,238,248,.7)}.gxroot .gxlb.ctr .s{font-size:14px}
 .gxroot .gxarm{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font-size:9.5px;letter-spacing:.28em;color:#4f6a82;will-change:transform}
 .gxroot .gxmsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-size:13px;color:#7f9bb3;letter-spacing:.14em;line-height:1.9;width:80%}
 `;
@@ -137,7 +137,7 @@ export async function mountCity(host, opt = {}) {
     renderer.setPixelRatio(DPR); renderer.setSize(W, H);
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
     root.prepend(renderer.domElement);
-    const TH = THEMES[mode], FOG = new THREE.Color(TH.fog);
+    const TH = THEMES[mode], FOG = new THREE.Color(TH.fog), HZ = FOG.clone().add(new THREE.Color(TH.sky[0], TH.sky[1], TH.sky[2]).multiplyScalar(0.07));   // HZ＝地平線顏色：地面、大樓、天空都淡到同一個色，不會有一條硬邊
     const scene = new THREE.Scene(); scene.background = FOG.clone();
     const camera = new THREE.PerspectiveCamera(W < H ? 52 : 38, W / H, 0.05, 1500);
     const PXK = () => (H * DPR / 2) / Math.tan((camera.fov / 2) * Math.PI / 180);
@@ -178,8 +178,8 @@ export async function mountCity(host, opt = {}) {
 
     // ── 地面：深色、街道細線、往外淡出 ──
     {
-      const g = new THREE.PlaneGeometry(240, 240); g.rotateX(-Math.PI / 2);
-      const m = new THREE.ShaderMaterial({ uniforms: { uSP: { value: SP }, uGrid: { value: V3(TH.grid) }, uFog: { value: FOG }, uCity: { value: CITY } },
+      const g = new THREE.PlaneGeometry(900, 900); g.rotateX(-Math.PI / 2);
+      const m = new THREE.ShaderMaterial({ uniforms: { uSP: { value: SP }, uGrid: { value: V3(TH.grid) }, uFog: { value: HZ }, uCity: { value: CITY } },
         vertexShader: `varying vec3 vP;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
         fragmentShader: `uniform float uSP,uCity;uniform vec3 uGrid,uFog;varying vec3 vP;
           float ln(float v,float w){float f=abs(fract(v/uSP+.5)-.5)*uSP;return 1.-smoothstep(0.,w,f);}
@@ -194,7 +194,7 @@ export async function mountCity(host, opt = {}) {
     const bG = new THREE.BoxGeometry(1, 1, 1); bG.translate(0, 0.5, 0);
     const aCol = new Float32Array(NB * 3), aSeed = new Float32Array(NB), aH = new Float32Array(NB);
     bG.setAttribute("aCol", new THREE.InstancedBufferAttribute(aCol, 3)); bG.setAttribute("aSeed", new THREE.InstancedBufferAttribute(aSeed, 1)); bG.setAttribute("aH", new THREE.InstancedBufferAttribute(aH, 1));
-    const bM = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uWin: { value: V3(TH.win) }, uFog: { value: FOG }, uSky: { value: V3(TH.sky) } },
+    const bM = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uWin: { value: V3(TH.win) }, uFog: { value: HZ }, uSky: { value: V3(TH.sky) } },
       vertexShader: `attribute vec3 aCol;attribute float aSeed,aH;varying vec3 vCol,vP,vN;varying float vSeed,vH;
         void main(){vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix*instanceMatrix)*normal);vCol=aCol;vSeed=aSeed;vH=aH;gl_Position=projectionMatrix*viewMatrix*w;}`,
       fragmentShader: `uniform float uT;uniform vec3 uWin,uFog,uSky;varying vec3 vCol,vP,vN;varying float vSeed,vH;
@@ -262,7 +262,7 @@ export async function mountCity(host, opt = {}) {
       mats.push(m); const pts = new THREE.Points(g, m); pts.frustumCulled = false; scene.add(pts); cleanup.push(() => { g.dispose(); m.dispose(); });
       const hg = new THREE.SphereGeometry(800, 32, 16), hm = new THREE.ShaderMaterial({ uniforms: { uSky: { value: V3(TH.sky) }, uFog: { value: FOG } }, side: THREE.BackSide, depthWrite: false,
         vertexShader: `varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-        fragmentShader: `uniform vec3 uSky,uFog;varying vec3 vD;void main(){float y=vD.y;vec3 c=uFog+uSky*.22*exp(-abs(y)*9.);gl_FragColor=vec4(c,1.);}` });
+        fragmentShader: `uniform vec3 uSky,uFog;varying vec3 vD;void main(){float y=vD.y;vec3 c=uFog+uSky*(.07+.15*exp(-abs(y)*14.))*step(0.,y)+uSky*.07*step(y,0.);gl_FragColor=vec4(c,1.);}` });
       const hs = new THREE.Mesh(hg, hm); hs.renderOrder = -1; scene.add(hs); cleanup.push(() => { hg.dispose(); hm.dispose(); });
     }
 
@@ -279,7 +279,7 @@ export async function mountCity(host, opt = {}) {
       pool.slice().sort((a, b) => b.ch - a.ch).slice(0, nM).forEach((c) => out.add(c)); pool.slice().sort((a, b) => a.ch - b.ch).slice(0, nM).forEach((c) => out.add(c));
       coins.forEach((c) => c.held && out.add(c)); return coins.filter((c) => out.has(c)); })();
     const mkLb = (c, ctr) => { const d = document.createElement("div"); d.className = "gxlb" + (ctr ? " ctr" : "");
-      d.innerHTML = `${c.held ? "<i></i>" : ""}<span class="s${zh ? " zh" : ""}${ctr ? " y" : ""}">${esc(lbl(c))}</span><span class="c ${c.ch >= 0 ? "u" : "d"}">${pct(c.ch)}</span>`; lbWrap.appendChild(d); return d; };
+      d.innerHTML = `${c.held ? "<i></i>" : ""}<span class="s${zh ? " zh" : ""}${c.held ? " y" : ""}">${esc(lbl(c))}</span><span class="c ${c.ch >= 0 ? "u" : "d"}">${pct(c.ch)}</span>`; lbWrap.appendChild(d); return d; };
     labeled.forEach((c) => (c.el = mkLb(c)));
     const ctrEl = mkLb(center, true);
     const armEls = [];
@@ -335,7 +335,7 @@ export async function mountCity(host, opt = {}) {
     cleanup.push(() => { renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss(); });
 
     // ── 每一格 ──
-    const t0 = performance.now(); let T = 0, bhPx = 0;
+    const t0 = performance.now(); let T = 0, bhPx = 0, litSel = null;
     const p = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
     function frame(now) {
       raf = 0;
@@ -354,6 +354,7 @@ export async function mountCity(host, opt = {}) {
       camera.lookAt(cam.tg);
       camera.updateMatrixWorld();
       mats.forEach((m) => { if (m.uniforms.uT) m.uniforms.uT.value = T; });
+      { const sc = fly ? fly.c : follow; if (sc !== litSel) { litSel = sc; all.forEach((c, i) => { const k = chCol(c), f = !sc ? 1 : c === sc ? 1.7 : 0.5; aCol.set(k.map((v) => Math.min(v * f + (c === sc ? 0.08 : 0), 2.2)), i * 3); }); bG.attributes.aCol.needsUpdate = true; } }   // 選到的那棟變亮、其他變暗
       all.forEach((c, i) => { coinPos(c, T, p); cP[i * 3] = p.x; cP[i * 3 + 1] = p.y; cP[i * 3 + 2] = p.z;
         let s = 0.75 + 0.45 * c.w; if (c.hot) s *= 1 + 0.55 * Math.max(0, Math.sin(T * 6 + c.seed * 20));
         if (c === mover) s *= 1.15 + 0.15 * Math.sin(T * 5);
@@ -383,7 +384,7 @@ export async function mountCity(host, opt = {}) {
         el.style.opacity = st.a.toFixed(3); el.style.transform = `translate(${st.x.toFixed(1)}px,${st.y.toFixed(1)}px)`;
         if (st.a < 0.03) return;
         const ax = SL[Math.max(0, st.slot)][0] > 0 ? st.x : st.x + bw, ay = st.y + bh, dx = ax - s.x, dy = ay - s.y, dl = Math.hypot(dx, dy) || 1, sx = s.x + dx / dl * 9, sy = s.y + dy / dl * 9;
-        svg += `<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="rgba(200,225,245,${(st.a * 0.38).toFixed(2)})" stroke-width=".75"/><circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="1.4" fill="rgba(220,235,250,${(st.a * 0.8).toFixed(2)})"/>`; };
+        svg += `<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="rgba(200,225,245,${(st.a * 0.55).toFixed(2)})" stroke-width=".9"/><circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="1.4" fill="rgba(220,235,250,${(st.a * 0.8).toFixed(2)})"/>`; };
       { const s = proj(coinPos(center, T, tmp)); ctrEl.style.opacity = 0; if (s.vis && la > 0.02) { const rb = 6, bw = ctrEl.offsetWidth || 110, x = clamp(s.x - bw / 2, 8, W - bw - 8), y = clamp(s.y - rb - 30, 58, H - 60);
         ctrEl.style.opacity = la * (selC && selC !== center ? 0.25 : 1); ctrEl.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; boxes.push({ x, y, w: bw, h: 18 }, { x: s.x - rb, y: s.y - rb, w: rb * 2, h: rb * 2 }); } }
       if (selC && selC !== center) { if (!selC.el) selC.el = mkLb(selC); place(selC.el, coinPos(selC, T, p), false); }
