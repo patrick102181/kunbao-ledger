@@ -134,9 +134,9 @@ export async function mountCity(host, opt = {}) {
     const { THREE, EffectComposer, RenderPass, UnrealBloomPass, OutputPass, ShaderPass } = M;
     const rnd = mulberry(77031);
     const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
-    const DPR = Math.min(window.devicePixelRatio || 1, 2);
+    const MOB = /iPhone|iPad|Android/.test(navigator.userAgent), DPR = Math.min(window.devicePixelRatio || 1, MOB ? 1.5 : 2);   // 手機用 1.5 倍解析度：畫面幾乎一樣，GPU 少算約 45%，比較順、比較省電
     let W = root.clientWidth, H = root.clientHeight;
-    const lite = W * H * DPR * DPR > 2.2e6 || /iPhone|iPad|Android/.test(navigator.userAgent);
+    const lite = W * H * DPR * DPR > 2.2e6 || MOB;
     const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance", preserveDrawingBuffer: !!window.__GX_TEST });
     renderer.setPixelRatio(DPR); renderer.setSize(W, H);
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -292,8 +292,8 @@ export async function mountCity(host, opt = {}) {
     // ── 標籤 ──
     const lbWrap = $(".gxlbs"), ov = $("svg.gxov");
     const labeled = (() => { const nB = W < 500 ? 3 : 5, nM = W < 500 ? 2 : 3, pool = coins.slice(0, 80).filter((c) => isFinite(c.ch)), out = new Set(coins.slice(0, nB));   // 市值最大幾檔＋漲跌最大幾檔＋你持有的
-      pool.slice().sort((a, b) => b.ch - a.ch).slice(0, nM).forEach((c) => out.add(c)); pool.slice().sort((a, b) => a.ch - b.ch).slice(0, nM).forEach((c) => out.add(c));
-      coins.forEach((c) => c.held && out.add(c)); return coins.filter((c) => out.has(c)); })();
+      pool.slice().sort((a, b) => b.ch - a.ch).slice(0, nM).forEach((c) => { out.add(c); c.imp = true; }); pool.slice().sort((a, b) => a.ch - b.ch).slice(0, nM).forEach((c) => { out.add(c); c.imp = true; });
+      coins.forEach((c) => { if (c.held) { out.add(c); c.imp = true; } }); return coins.filter((c) => out.has(c)); })();
     const mkLb = (c, ctr) => { const d = document.createElement("div"); d.className = "gxlb" + (ctr ? " ctr" : "");
       d.innerHTML = `${c.held ? "<i></i>" : ""}<span class="s${zh ? " zh" : ""}${c.held ? " y" : ""}">${esc(lbl(c))}</span><span class="c ${c.ch >= 0 ? "u" : "d"}">${pct(c.ch)}</span>`; lbWrap.appendChild(d); return d; };
     labeled.forEach((c) => (c.el = mkLb(c)));
@@ -389,10 +389,12 @@ export async function mountCity(host, opt = {}) {
 
       // 標籤：找星點四周的空位，找不到就先不顯示；選取中只留選到的那顆
       const la = sm(INTRO - 0.6, INTRO + 0.2, T), selC = fly ? fly.c : follow, boxes = []; let svg = "";
+      // 標籤尺寸記起來，不用每一格都量（每格量 DOM 會逼瀏覽器重排版，手機會卡）；字型還沒載完前不記
+      const SZ = (el, dw, dh) => { if (el._w) return el._w; const w = el.offsetWidth, h = el.offsetHeight; if (w && (!document.fonts || document.fonts.status === "loaded")) el._w = [w, h]; return [w || dw, h || dh]; };
       const SL = [[14, -30], [-1, -30], [14, 14], [-1, 14], [14, -56], [-1, -56], [14, 40], [-1, 40]];   // -1＝放左邊
       const place = (el, wp, dim) => {   // 標籤記住上一次的位置，能用就不換；要換也用滑的，出現消失用淡入淡出
         const st = el._s || (el._s = { slot: -1, x: 0, y: 0, a: 0, init: false });
-        const s = proj(wp), want = la * (typeof dim === "number" ? dim : dim ? 0.25 : 1), bw = el.offsetWidth || 80, bh = el.offsetHeight || 22;
+        const s = proj(wp), want = la * (typeof dim === "number" ? dim : dim ? 0.25 : 1), [bw, bh] = SZ(el, 80, 22);
         const ok = (k, loose) => { const [ox, oy] = SL[k], x = s.x + (ox < 0 ? -bw - 14 : ox), y = s.y + oy, e = loose ? 8 : 0, g = loose ? -10 : 6, gy = loose ? -7 : 4;   // 已經在顯示的標籤放寬條件，擦邊不讓位
           if (x < 12 - e || x + bw > W - 12 + e || y < 58 - e || y + bh > H - 36 + e) return null;
           if (boxes.some((b) => x < b.x + b.w + g && x + bw + g > b.x && y < b.y + b.h + gy && y + bh + gy > b.y)) return null; return [x, y]; };
@@ -408,16 +410,11 @@ export async function mountCity(host, opt = {}) {
         if (st.a < 0.03) return;
         const ax = SL[Math.max(0, st.slot)][0] > 0 ? st.x : st.x + bw, ay = st.y + bh, dx = ax - s.x, dy = ay - s.y, dl = Math.hypot(dx, dy) || 1, sx = s.x + dx / dl * 9, sy = s.y + dy / dl * 9;
         svg += `<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="rgba(200,225,245,${(st.a * 0.55).toFixed(2)})" stroke-width=".9"/><circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="1.4" fill="rgba(220,235,250,${(st.a * 0.8).toFixed(2)})"/>`; };
-      { const s = proj(coinPos(center, T, tmp)); ctrEl.style.opacity = 0; if (s.vis && la > 0.02) { const rb = 6, bw = ctrEl.offsetWidth || 110, x = clamp(s.x - bw / 2, 8, W - bw - 8), y = clamp(s.y - rb - 30, 58, H - 60);
+      { const s = proj(coinPos(center, T, tmp)); ctrEl.style.opacity = 0; if (s.vis && la > 0.02) { const rb = 6, bw = SZ(ctrEl, 110, 24)[0], x = clamp(s.x - bw / 2, 8, W - bw - 8), y = clamp(s.y - rb - 30, 58, H - 60);
         ctrEl.style.opacity = la * ((selC && selC !== center) || (heldOnly && !center.held) ? 0.25 : 1); ctrEl.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; boxes.push({ x, y, w: bw, h: 18 }, { x: s.x - rb, y: s.y - rb, w: rb * 2, h: rb * 2 }); } }
       if (selC && selC !== center) { if (!selC.el) selC.el = mkLb(selC); place(selC.el, coinPos(selC, T, p), false); }
       // 放大時改成標「離鏡頭最近、畫面裡看得到的」那幾顆；全景時標固定的那幾顆
       const zoomed = T >= INTRO && cam.dist < endR * 0.55;
-      // 街區名先排（優先），股票標籤再避開它
-      armEls.forEach(({ d, pos }) => { const st = d._s || (d._s = { a: 0 }), s = proj(pos), w = d.offsetWidth || 60, h = d.offsetHeight || 18, x = clamp(s.x - w / 2, 12, W - w - 12), y = clamp(s.y - h / 2, 58, H - 46);
-        const free = s.vis && la > 0.02 && !heldOnly && !zoomed && !boxes.some((b) => x < b.x + b.w + 6 && x + w + 6 > b.x && y < b.y + b.h + 4 && y + h + 4 > b.y);   // 街區名不壓到標籤
-        if (free) boxes.push({ x, y, w, h });
-        st.a += ((free ? la * (selC ? 0.3 : 0.95) : 0) - st.a) * 0.12; d.style.opacity = st.a.toFixed(3); d.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; });
       let show = heldOnly ? coins.filter((c) => c.held) : labeled;
       if (zoomed && !heldOnly) { const cand = [];
         for (const c of coins) { if (c === selC) continue; const wp = coinPos(c, T, tmp), s = proj(wp); if (!s.vis || s.x < 10 || s.x > W - 10 || s.y < 60 || s.y > H - 40) continue;
@@ -426,7 +423,14 @@ export async function mountCity(host, opt = {}) {
       const showSet = new Set(show);
       for (const c of coins) if (c.el && c !== selC && !showSet.has(c)) { const st = c.el._s; if (st && st.a > 0) { st.a *= 0.78; if (st.a < 0.01) st.a = 0; c.el.style.opacity = st.a.toFixed(3); } }   // 不在名單裡的淡出
       // 已經顯示中的標籤先排位置（優先權高），沒顯示的才去找空位——避免「回來的標籤把正在顯示的擠掉」一直輪流閃
-      show.map((c, i) => [c, i, (c.el && c.el._s && c.el._s.a > 0.05) ? 0 : 1]).sort((a, b) => a[2] - b[2] || a[1] - b[1]).forEach(([c]) => { if (c === selC) return; if (!c.el) c.el = mkLb(c); place(c.el, coinPos(c, T, p), zoomed ? (selC ? 0.8 : 1) : !!selC); });
+      const placeDist = () => armEls.forEach(({ d, pos }) => { const st = d._s || (d._s = { a: 0 }), s = proj(pos), [w, h] = SZ(d, 60, 18), x = clamp(s.x - w / 2, 12, W - w - 12), y = clamp(s.y - h / 2, 58, H - 46);
+        const free = s.vis && la > 0.02 && !heldOnly && !zoomed && !boxes.some((b) => x < b.x + b.w + 6 && x + w + 6 > b.x && y < b.y + b.h + 4 && y + h + 4 > b.y);   // 街區名不壓到標籤
+        if (free) boxes.push({ x, y, w, h });
+        st.a += ((free ? la * (selC ? 0.3 : 0.95) : 0) - st.a) * 0.12; d.style.opacity = st.a.toFixed(3); d.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; });
+      // 排位順序：漲跌最大＋持有的標籤 → 街區名 → 其他標籤（顯示中的先排，避免輪流閃）
+      const order = show.map((c, i) => [c, i, (c.el && c.el._s && c.el._s.a > 0.05) ? 0 : 1]).sort((a, b) => a[2] - b[2] || a[1] - b[1]).map(([c]) => c);
+      const put = (c) => { if (c === selC) return; if (!c.el) c.el = mkLb(c); place(c.el, coinPos(c, T, p), zoomed ? (selC ? 0.8 : 1) : !!selC); };
+      if (zoomed) { order.forEach(put); placeDist(); } else { order.filter((c) => c.imp).forEach(put); placeDist(); order.filter((c) => !c.imp).forEach(put); }
       if (selC) { const s = proj(coinPos(selC, T, p)); if (s.vis) { const g = 20, L = 7, col = selC.ch >= 0 ? "255,90,100" : "53,208,138";
         svg += `<path d="M${s.x - g} ${s.y - g + L}V${s.y - g}H${s.x - g + L}M${s.x + g - L} ${s.y - g}H${s.x + g}V${s.y - g + L}M${s.x + g} ${s.y + g - L}V${s.y + g}H${s.x + g - L}M${s.x - g + L} ${s.y + g}H${s.x - g}V${s.y + g - L}" fill="none" stroke="rgb(${col})" stroke-width="1.5"/>
           <circle cx="${s.x}" cy="${s.y}" r="${g * 1.55}" fill="none" stroke="rgba(${col},.4)" stroke-width="1" stroke-dasharray="2 6" transform="rotate(${(-T * 50).toFixed(1)} ${s.x} ${s.y})"/>`; } }
