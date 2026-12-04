@@ -158,7 +158,7 @@ main,.card{min-width:0}
 .tbl td.r,.tbl th.r{text-align:right}
 .scroll{overflow-x:auto}
 .empty{padding:14px 0;color:var(--muted);font-size:14px}
-/* 市場銀河：卡片裡直接放 3D 銀河（galaxy.js），黑色區塊固定高度；區塊本身在 App 重畫時搬來搬去，不會重建 */
+/* 市場城市：卡片裡直接放 3D 夜景城市（city.js），黑色區塊固定高度；區塊本身在 App 重畫時搬來搬去，不會重建 */
 .gxslot{position:relative;height:440px;margin-top:12px;border:1.5px solid var(--ink);background:#000;overflow:hidden}
 .gxhost{position:absolute;inset:0}
 .gxd{border:1.5px solid var(--ink);border-top:0;background:var(--card)}
@@ -1014,19 +1014,19 @@ async function loadCrypto() {
   }));
   render();
 }
-/* ───────── 市場銀河：卡片裡直接看 3D（galaxy.js 第一次用到才載入，three.js 從 jsDelivr 抓） ─────────
-   App 每次重畫都會換掉卡片的 HTML，所以銀河掛在一個常駐的 host 上，重畫完再搬回新的 #gxSlot；
+/* ───────── 市場城市：卡片裡直接看 3D（city.js 第一次用到才載入，three.js 從 jsDelivr 抓） ─────────
+   App 每次重畫都會換掉卡片的 HTML，所以城市掛在一個常駐的 host 上，重畫完再搬回新的 #gxSlot；
    不在市場頁、捲出畫面、App 切到背景時都會暫停。 */
 const GX = { sel: null, mode: (() => { try { return localStorage.getItem("kbGxMode") || "tw"; } catch (e) { return "tw"; } })(), host: null, ctl: null, key: "", when: "", busy: 0 };
 function gxCard() {
-  return `<div class="card" id="gxCard"><h2>市場銀河<span class="r" id="gxWhen">${esc(GX.when)}</span></h2>
+  return `<div class="card" id="gxCard"><h2>市場城市<span class="r" id="gxWhen">${esc(GX.when)}</span></h2>
     <div class="seg">${[["tw", "台股"], ["us", "美股"], ["cr", "幣圈"]].map(([k, n]) => `<button type="button" data-gx="${k}" class="${GX.mode === k ? "on" : ""}" onclick="kbGxMode('${k}')">${n}</button>`).join("")}</div>
     <div class="gxslot" id="gxSlot"></div><div id="gxDetail">${gxDetail()}</div>
-    <p class="tiny" style="margin:10px 0 0">中心黑洞是市值最大的一檔，其他依市值排在旋臂上（台股、美股的旋臂是族群）。星點越大市值越大、紅漲綠跌、閃爍＝交易特別熱，你持有的標黃色。只是把行情畫出來，不是買賣訊號。</p></div>`;
+    <p class="tiny" style="margin:10px 0 0">每棟樓是一檔，樓越高市值越大，市值越大蓋得越靠中間；樓頂燈紅漲綠跌、燈在閃＝交易特別熱，你持有的樓頂有黃色光柱。只是把行情畫出來，不是買賣訊號。</p></div>`;
 }
 function gxDetail() {
   const d = GX.sel;
-  if (!d) return (GX.picks && GX.picks.length ? `<div class="gxpk">${GX.picks.map((p) => `<button type="button" onclick="kbGxPick('${esc(p.sym)}')"><small>${esc(p.k)}</small><b class="${p.zh ? "" : "en"}">${esc(p.name)}</b><em class="${p.ch >= 0 ? "up" : "down"}">${p.ch >= 0 ? "▲" : "▼"}${isNum(p.ch) ? Math.abs(p.ch).toFixed(2) + "%" : ""}</em></button>`).join("")}</div>` : "") + `<p class="gxhint">左右拖轉・兩指縮放・點一顆星看資料</p>`;
+  if (!d) return (GX.picks && GX.picks.length ? `<div class="gxpk">${GX.picks.map((p) => `<button type="button" onclick="kbGxPick('${esc(p.sym)}')"><small>${esc(p.k)}</small><b class="${p.zh ? "" : "en"}">${esc(p.name)}</b><em class="${p.ch >= 0 ? "up" : "down"}">${p.ch >= 0 ? "▲" : "▼"}${isNum(p.ch) ? Math.abs(p.ch).toFixed(2) + "%" : ""}</em></button>`).join("")}</div>` : "") + `<p class="gxhint">左右拖轉・兩指縮放・點一棟樓看資料</p>`;
   return `<div class="gxd"><div class="t"><b class="${d.zh ? "zh" : ""}">${esc(d.name)}</b><span>${esc(d.sub)}</span>${d.held ? "<i>持有</i>" : ""}</div>
     <div class="p"><b>${esc(d.price)}<small>${esc(d.unit)}</small></b><em class="${d.ch >= 0 ? "up" : "down"}">${d.ch >= 0 ? "▲" : "▼"}${isNum(d.ch) ? Math.abs(d.ch).toFixed(2) + "%" : ""}</em></div>
     <div class="g">${d.cells.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join("")}</div></div>`;
@@ -1044,10 +1044,10 @@ function gxMount() {
   const held = { tw: [], us: [], cr: [] };
   try { holdings().filter((h) => h.sh > 0).forEach((h) => { const k = h.m === "TW" ? "tw" : h.m === "US" ? "us" : h.m === "CR" ? "cr" : null; if (k) held[k].push(h.sym); }); } catch (e) {}
   const my = ++GX.busy; GX.pending = true;
-  import("./galaxy.js").then((m) => m.mountGalaxy(GX.host, { mode: GX.mode, held, tw: R.tw, us: R.us, onInfo: (t, picks) => { GX.when = t; GX.picks = picks || []; const e = document.getElementById("gxWhen"); if (e) e.textContent = t; const g = document.getElementById("gxDetail"); if (g && !GX.sel) g.innerHTML = gxDetail(); },
+  import("./city.js").then((m) => m.mountCity(GX.host, { mode: GX.mode, held, tw: R.tw, us: R.us, onInfo: (t, picks) => { GX.when = t; GX.picks = picks || []; const e = document.getElementById("gxWhen"); if (e) e.textContent = t; const g = document.getElementById("gxDetail"); if (g && !GX.sel) g.innerHTML = gxDetail(); },
       onSelect: (d) => { GX.sel = d; const e = document.getElementById("gxDetail"); if (e) e.innerHTML = gxDetail(); } }))
     .then((c) => { if (my !== GX.busy) { c.destroy(); return; } GX.pending = false; GX.ctl = c; })
-    .catch((e) => { if (my === GX.busy) GX.pending = false; GX.key = ""; GX.host.innerHTML = `<div style="color:#8fa6bd;font-size:13px;padding:20px;text-align:center">銀河載入失敗：${esc(e.message || e)}</div>`; });
+    .catch((e) => { if (my === GX.busy) GX.pending = false; GX.key = ""; GX.host.innerHTML = `<div style="color:#8fa6bd;font-size:13px;padding:20px;text-align:center">城市載入失敗：${esc(e.message || e)}</div>`; });
 }
 window.kbGxPick = (sym) => { if (GX.ctl && GX.ctl.select) GX.ctl.select(sym); };
 window.kbGxMode = (m) => {
