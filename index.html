@@ -183,11 +183,12 @@ main,.card{min-width:0}
 .gxpk b{font-size:15px;font-weight:700;line-height:1.1;max-width:100%;overflow:hidden;white-space:nowrap}
 .gxpk b.en{font-family:var(--f-num);font-weight:600;letter-spacing:.04em}
 .gxrk{margin-top:14px;border-top:1.5px solid var(--ink)}
-.gxrk .hd{display:flex;justify-content:space-between;align-items:baseline;padding:10px 0 4px;font-size:13px;font-weight:700}
+.gxrk .hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:10px 0 4px;font-size:13px;white-space:nowrap}.gxrk .hd b{font-weight:700}
 .gxrk .hd small{font-size:11px;font-weight:400;color:var(--muted)}
 .gxrk .row{display:grid;grid-template-columns:minmax(0,112px) 1fr 64px;align-items:center;gap:8px;width:100%;height:40px;padding:0;border:0;border-bottom:1px solid rgba(17,17,17,.12);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .gxrk .row.on{background:var(--chip)}
 .gxrk .row .n{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:2px}
+.gxrk .row .n.lg{font-size:12px;letter-spacing:-.01em}
 .gxrk .row .tr{position:relative;height:100%}
 .gxrk .row .tr::before{content:"";position:absolute;left:50%;top:8px;bottom:8px;width:1.5px;background:var(--ink)}
 .gxrk .row .tr i{position:absolute;top:13px;height:10px}
@@ -1044,9 +1045,9 @@ function gxCard() {
 function gxRank() {   // 族群排行條：往右漲、往左跌；細線＝漲跌家數比；點一列展開前幾檔，點個股城市飛過去
   const rows = GX.rank || []; if (!rows.length) return "";
   const mx = Math.max(...rows.map((r) => Math.abs(r.ch)), 0.5), A = (ch) => Math.min(Math.abs(ch) / mx, 1);
-  return `<div class="gxrk"><div class="hd">${GX.mode === "cr" ? "幣圈分組強弱" : "族群強弱"}<small>${GX.mode === "cr" ? "大型＝市值前 10・中型＝11–30・點一列看個別幣" : "市值加權漲跌・點一列看個股"}</small></div>${rows.map((r, i) => {
+  return `<div class="gxrk"><div class="hd"><b>${GX.mode === "cr" ? "分組強弱" : "族群強弱"}</b><small>${GX.mode === "cr" ? "大型＝前 10・中型＝11–30" : "市值加權・點一列看個股"}</small></div>${rows.map((r, i) => {
     const w = A(r.ch) * 48, n = r.up + r.dn || 1, on = GX.rkOpen === r.name, c = r.ch >= 0 ? "var(--up)" : "var(--down)";
-    return `<button type="button" class="row${on ? " on" : ""}" onclick="kbGxRk(${i})"><span class="n">${esc(r.name)}</span><span class="tr"><i style="${r.ch >= 0 ? "left:50%" : "right:50%"};width:${w.toFixed(1)}%;background:${c};opacity:${(0.45 + 0.55 * A(r.ch)).toFixed(2)}"></i><s><b style="flex:${r.dn / n};background:var(--down)"></b><b style="flex:${r.up / n};background:var(--up)"></b></s></span><span class="v ${r.ch >= 0 ? "up" : "down"}">${r.ch >= 0 ? "+" : "−"}${Math.abs(r.ch).toFixed(2)}%</span></button>`
+    return `<button type="button" class="row${on ? " on" : ""}" onclick="kbGxRk(${i})"><span class="n${r.name.length > 6 ? " lg" : ""}">${esc(r.name)}</span><span class="tr"><i style="${r.ch >= 0 ? "left:50%" : "right:50%"};width:${w.toFixed(1)}%;background:${c};opacity:${(0.45 + 0.55 * A(r.ch)).toFixed(2)}"></i><s><b style="flex:${r.dn / n};background:var(--down)"></b><b style="flex:${r.up / n};background:var(--up)"></b></s></span><span class="v ${r.ch >= 0 ? "up" : "down"}">${r.ch >= 0 ? "+" : "−"}${Math.abs(r.ch).toFixed(2)}%</span></button>`
       + (on ? `<div class="gxsub">${r.top.map((t) => `<button type="button" onclick="kbGxGo('${esc(t.sym)}')"><b class="${t.zh ? "" : "en"}">${esc(t.name)}</b><span>看這棟</span><em class="${t.ch >= 0 ? "up" : "down"}">${t.ch >= 0 ? "+" : "−"}${Math.abs(t.ch).toFixed(2)}%</em></button>`).join("")}</div>` : "");
   }).join("")}</div>`;
 }
