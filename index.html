@@ -158,38 +158,25 @@ main,.card{min-width:0}
 .tbl td.r,.tbl th.r{text-align:right}
 .scroll{overflow-x:auto}
 .empty{padding:14px 0;color:var(--muted);font-size:14px}
-/* 市場拼圖（蒙德里安）：面積＝市值、同族群拼在一起（族群之間黑線較粗），紅漲綠跌、越深漲跌越大，黃三角＝持有 */
-.smw{position:relative;margin-top:12px;background:var(--ink);border:2px solid var(--ink);aspect-ratio:1/1.08;overflow:hidden}
-.smw .q{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;cursor:pointer;color:var(--ink);padding:0 3px;-webkit-tap-highlight-color:transparent}
-.smw .q b{display:block;font-weight:700;line-height:1.15;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:clip}
-.smw .q b.en{font-family:var(--f-num);font-weight:600;letter-spacing:.03em}
-.smw .q em{display:block;font-style:normal;font-family:var(--f-num);font-weight:500;line-height:1.1;margin-top:2px;font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
-.smw .q.w{color:#fff}
-.smw .q i{position:absolute;right:0;top:0;width:0;height:0;border-style:solid;border-width:0 14px 14px 0;border-color:transparent var(--yellow) transparent transparent}
-.smw .q.on{background:var(--blue)!important;color:#fff}
-.smw.an .q{animation:smIn .45s ease-out both}
-@keyframes smIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
-.smleg{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
-.smleg .sc{display:grid;grid-template-columns:repeat(7,20px);border:1.5px solid var(--ink)}
-.smleg .sc i{height:12px;border-left:1.5px solid var(--ink)}
-.smleg .sc i:first-child{border-left:0}
-.smleg .sw{display:flex;align-items:center;gap:6px}
-.smleg .hk{display:flex;align-items:center;gap:6px}
-.smleg .hk i{width:0;height:0;border-style:solid;border-width:0 12px 12px 0;border-color:transparent var(--yellow) transparent transparent;outline:1.5px solid var(--ink);outline-offset:0}
-.smd{border:1.5px solid var(--ink);margin-top:12px;background:var(--card)}
-.smd .t{display:flex;align-items:baseline;gap:8px;padding:10px 12px 0;flex-wrap:wrap}
-.smd .t b{font-family:var(--f-num);font-weight:600;font-size:24px;line-height:1.1;letter-spacing:.02em}
-.smd .t span{font-size:13px;color:var(--muted)}
-.smd .t i{font-style:normal;font-size:11px;font-weight:700;background:var(--yellow);color:var(--ink);padding:3px 6px 2px;line-height:1}
-.smd .p{display:flex;align-items:baseline;gap:10px;padding:2px 12px 10px}
-.smd .p b{font-family:var(--f-num);font-weight:500;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums lining-nums}
-.smd .p em{font-style:normal;font-family:var(--f-num);font-weight:600;font-size:16px}
-.smd .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1.5px solid var(--ink)}
-.smd .g div{padding:8px 4px;text-align:center;border-left:1.5px solid var(--ink)}
-.smd .g div:first-child{border-left:0}
-.smd .g small{display:block;font-size:11px;color:var(--muted);line-height:1.3}
-.smd .g b{display:block;font-family:var(--f-num);font-weight:500;font-size:16px;line-height:1.3;margin-top:2px;font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
-.smhint{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-size:13px;color:var(--muted)}
+/* 市場銀河：卡片裡直接放 3D 銀河（galaxy.js），黑色區塊固定高度；區塊本身在 App 重畫時搬來搬去，不會重建 */
+.gxslot{position:relative;height:440px;margin-top:12px;border:1.5px solid var(--ink);background:#000;overflow:hidden}
+.gxhost{position:absolute;inset:0}
+.gxd{border:1.5px solid var(--ink);border-top:0;background:var(--card)}
+.gxd .t{display:flex;align-items:baseline;gap:8px;padding:10px 12px 0;flex-wrap:wrap}
+.gxd .t b{font-family:var(--f-num);font-weight:600;font-size:24px;line-height:1.1;letter-spacing:.02em}
+.gxd .t b.zh{font-family:var(--f-body);font-weight:900}
+.gxd .t span{font-size:13px;color:var(--muted)}
+.gxd .t i{font-style:normal;font-size:11px;font-weight:700;background:var(--yellow);color:var(--ink);padding:3px 6px 2px;line-height:1}
+.gxd .p{display:flex;align-items:baseline;gap:10px;padding:2px 12px 10px}
+.gxd .p b{font-family:var(--f-num);font-weight:500;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums lining-nums}
+.gxd .p small{font-size:14px;color:var(--muted);margin-left:2px}
+.gxd .p em{font-style:normal;font-family:var(--f-num);font-weight:600;font-size:16px}
+.gxd .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1.5px solid var(--ink)}
+.gxd .g div{padding:8px 4px;text-align:center;border-left:1.5px solid var(--ink)}
+.gxd .g div:first-child{border-left:0}
+.gxd .g small{display:block;font-size:11px;color:var(--muted);line-height:1.3}
+.gxd .g b{display:block;font-family:var(--f-num);font-weight:500;font-size:16px;line-height:1.3;margin-top:2px;font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+.gxd.empty0{display:flex;align-items:center;justify-content:center;height:44px;font-size:13px;color:var(--muted)}
 .aiout{white-space:pre-wrap;font-size:14px;background:var(--paper);border-left:4px solid var(--blue);padding:10px 12px}
 /* 高手怎麼看：4 個情境一排、心法是灰底框、每則語錄 = 粗體白話一句＋兩行灰字原話（點了展開） */
 .tds{display:flex;gap:8px;margin-top:10px}
@@ -1020,129 +1007,47 @@ async function loadCrypto() {
   }));
   render();
 }
-/* ───────── 市場星圖（台股／美股用每日市場資料，幣圈抓 CoinGecko，失敗改 Binance） ───────── */
-const SM = { m: (() => { try { return localStorage.getItem("kbSmMode") || "tw"; } catch (e) { return "tw"; } })(), sel: -1, anim: true, cr: null, crBusy: false, crErr: "" };
-const SM_STABLE = /^(USDT|USDC|DAI|FDUSD|USDE|TUSD|PYUSD|USDS|BUSD|USDD|USD1|RLUSD|USDTB|SUSDE|SUSDS|USD0|GHO|FRAX|EURC|XAUT|PAXG|WBTC|WETH|STETH|WSTETH|WEETH|CBBTC|RETH|METH|JITOSOL|BSC-USD|LBTC|SOLVBTC|EZETH|RSETH|WBETH|BNSOL|MSOL)$/;
-async function smLoadCrypto() {
-  if (SM.crBusy) return; SM.crBusy = true; SM.crErr = "";
-  try {
-    let list = null;
-    try {
-      const r = await fetch("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=80&page=1&price_change_percentage=24h", { cache: "no-store" });
-      if (r.ok) list = (await r.json()).map((c) => ({ c: String(c.symbol || "").toUpperCase(), n: c.name, px: c.current_price, ch: c.price_change_percentage_24h, cap: c.market_cap, tv: c.total_volume }))
-        .filter((c) => c.c && !SM_STABLE.test(c.c) && !/wrapped|staked|bridged/i.test(c.n) && isNum(c.px) && c.cap > 0);
-    } catch (e) {}
-    if (!list || list.length < 10) {
-      const r = await fetch("https://api.binance.com/api/v3/ticker/24hr", { cache: "no-store" });
-      if (!r.ok) throw new Error("行情抓不到（" + r.status + "）");
-      list = (await r.json()).filter((x) => /USDT$/.test(x.symbol)).map((x) => ({ c: x.symbol.replace(/USDT$/, ""), n: "", px: +x.lastPrice, ch: +x.priceChangePercent, cap: +x.quoteVolume, tv: +x.quoteVolume, byVol: true }))
-        .filter((c) => c.c && !/(UP|DOWN|BULL|BEAR)$/.test(c.c) && !SM_STABLE.test(c.c) && c.px > 0).sort((a, b) => b.cap - a.cap);
-    }
-    SM.cr = { list, t: new Date(), src: list[0] && list[0].byVol ? "Binance・依成交額排" : "CoinGecko" };
-  } catch (e) { SM.crErr = e.message || String(e); }
-  SM.crBusy = false; SM.anim = true; smRedraw();
+/* ───────── 市場銀河：卡片裡直接看 3D（galaxy.js 第一次用到才載入，three.js 從 jsDelivr 抓） ─────────
+   App 每次重畫都會換掉卡片的 HTML，所以銀河掛在一個常駐的 host 上，重畫完再搬回新的 #gxSlot；
+   不在市場頁、捲出畫面、App 切到背景時都會暫停。 */
+const GX = { sel: null, mode: (() => { try { return localStorage.getItem("kbGxMode") || "tw"; } catch (e) { return "tw"; } })(), host: null, ctl: null, key: "", when: "", busy: 0 };
+function gxCard() {
+  return `<div class="card" id="gxCard"><h2>市場銀河<span class="r" id="gxWhen">${esc(GX.when)}</span></h2>
+    <div class="seg">${[["tw", "台股"], ["us", "美股"], ["cr", "幣圈"]].map(([k, n]) => `<button type="button" data-gx="${k}" class="${GX.mode === k ? "on" : ""}" onclick="kbGxMode('${k}')">${n}</button>`).join("")}</div>
+    <div class="gxslot" id="gxSlot"></div><div id="gxDetail">${gxDetail()}</div>
+    <p class="tiny" style="margin:10px 0 0">中心黑洞是市值最大的一檔（幣圈是 BTC），其他依市值排在旋臂上${GX.mode === "cr" ? "" : "，旋臂是族群"}。星點越大市值越大、紅漲綠跌，你持有的標黃色。只是把行情畫出來，不是買賣訊號。</p></div>`;
 }
-function smData() {
-  if (SM.m === "cr") {
-    if (!SM.cr) { if (!SM.crBusy && !SM.crErr) setTimeout(smLoadCrypto, 0); return null; }
-    const l = SM.cr.list, i = Math.max(0, l.findIndex((x) => x.c === "BTC"));
-    const items = [l[i], ...l.filter((_, k) => k !== i)].slice(0, 61).map((x, k) => ({ ...x, rank: k + 1 }));
-    return { items, cur: "$", unit: "", chLab: " 24h ", when: SM.cr.src + "・" + SM.cr.t.toTimeString().slice(0, 5) + " 更新", mk: "CR" };
-  }
-  const d = SM.m === "tw" ? R.tw : R.us; if (!d || !(d.stocks || []).length) return null;
-  const items = d.stocks.filter((x) => x.liq !== false && x.mcap > 0 && isNum(x.px)).sort((a, b) => b.mcap - a.mcap).slice(0, 61)
-    .map((x, k) => ({ c: String(x.c), n: x.n, px: x.px, ch: isNum(x.ch) ? x.ch * 100 : NaN, cap: x.mcap, tv: x.tv, sec: x.sec, pe: x.pe, rank: k + 1 }));
-  return { items, cur: SM.m === "us" ? "$" : "", unit: SM.m === "tw" ? " 元" : "", chLab: "今日", when: "資料日 " + String(d.data_date || "").slice(5).replace("-", "/") + " 收盤", mk: SM.m === "tw" ? "TW" : "US" };
+function gxDetail() {
+  const d = GX.sel;
+  if (!d) return `<div class="gxd empty0">點一顆星，下面會顯示它的資料</div>`;
+  return `<div class="gxd"><div class="t"><b class="${d.zh ? "zh" : ""}">${esc(d.name)}</b><span>${esc(d.sub)}</span>${d.held ? "<i>持有</i>" : ""}</div>
+    <div class="p"><b>${esc(d.price)}<small>${esc(d.unit)}</small></b><em class="${d.ch >= 0 ? "up" : "down"}">${d.ch >= 0 ? "▲" : "▼"}${isNum(d.ch) ? Math.abs(d.ch).toFixed(2) + "%" : ""}</em></div>
+    <div class="g">${d.cells.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join("")}</div></div>`;
 }
-const SM_STEPS = ["#1d7a45", "#6fae88", "#cfe3d6", "#ffffff", "#f6cdc9", "#ec837b", "#d7261e"];
-function smFill(ch) {
-  if (!isNum(ch)) return 3;
-  return ch <= -3 ? 0 : ch <= -1 ? 1 : ch < -0.25 ? 2 : ch <= 0.25 ? 3 : ch < 1 ? 4 : ch < 3 ? 5 : 6;
+function gxMount() {
+  const slot = document.getElementById("gxSlot");
+  if (!slot) { if (GX.ctl) GX.ctl.pause(); return; }
+  if (!GX.host) { GX.host = document.createElement("div"); GX.host.className = "gxhost"; }
+  slot.appendChild(GX.host);
+  const d = GX.mode === "tw" ? R.tw : GX.mode === "us" ? R.us : null;
+  const key = GX.mode + ":" + (GX.mode === "cr" ? "cr" : d ? d.updated || "1" : "none");
+  if (GX.key === key && (GX.pending || (GX.ctl && !GX.ctl.failed))) { if (GX.ctl) GX.ctl.resume(); return; }   // 同一個市場已經在跑或正在載入
+  if (GX.mode !== "cr" && !d) return;   // 市場資料還沒到，等下次重畫
+  GX.key = key; GX.sel = null; { const e = document.getElementById("gxDetail"); if (e) e.innerHTML = gxDetail(); } if (GX.ctl) { GX.ctl.destroy(); GX.ctl = null; }
+  const held = { tw: [], us: [], cr: [] };
+  try { holdings().filter((h) => h.sh > 0).forEach((h) => { const k = h.m === "TW" ? "tw" : h.m === "US" ? "us" : h.m === "CR" ? "cr" : null; if (k) held[k].push(h.sym); }); } catch (e) {}
+  const my = ++GX.busy; GX.pending = true;
+  import("./galaxy.js").then((m) => m.mountGalaxy(GX.host, { mode: GX.mode, held, tw: R.tw, us: R.us, onInfo: (t) => { GX.when = t; const e = document.getElementById("gxWhen"); if (e) e.textContent = t; },
+      onSelect: (d) => { GX.sel = d; const e = document.getElementById("gxDetail"); if (e) e.innerHTML = gxDetail(); } }))
+    .then((c) => { if (my !== GX.busy) { c.destroy(); return; } GX.pending = false; GX.ctl = c; })
+    .catch((e) => { if (my === GX.busy) GX.pending = false; GX.key = ""; GX.host.innerHTML = `<div style="color:#8fa6bd;font-size:13px;padding:20px;text-align:center">銀河載入失敗：${esc(e.message || e)}</div>`; });
 }
-const smPct = (v) => !isNum(v) ? "－" : (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2) + "%";
-const smBig = (v) => !isNum(v) ? "－" : v >= 1e12 ? (v / 1e12).toFixed(2) + " 兆" : v >= 1e8 ? (v / 1e8).toFixed(v >= 1e10 ? 0 : 1) + " 億" : v >= 1e4 ? (v / 1e4).toFixed(0) + " 萬" : v.toFixed(0);
-const smPx = (v) => !isNum(v) ? "－" : v >= 1000 ? v.toLocaleString("en-US", { maximumFractionDigits: v >= 1e4 ? 0 : 1 }) : v >= 1 ? v.toFixed(2) : v >= 0.01 ? v.toFixed(4) : v.toPrecision(3);
-/* squarified treemap：回傳 [{i,x,y,w,h}]（0～1 座標） */
-function smSquarify(vals, x, y, w, h) {
-  const out = [], idx = vals.map((v, i) => i).filter((i) => vals[i] > 0).sort((a, b) => vals[b] - vals[a]);
-  const tot = idx.reduce((a, i) => a + vals[i], 0); if (!tot) return out;
-  let rest = idx.slice(), X = x, Y = y, Wd = w, Ht = h, area = w * h, scale = area / tot;
-  const worst = (row, side) => { const s = row.reduce((a, i) => a + vals[i] * scale, 0); let mx = 0, mn = Infinity; row.forEach((i) => { const v = vals[i] * scale; mx = Math.max(mx, v); mn = Math.min(mn, v); }); return Math.max((side * side * mx) / (s * s), (s * s) / (side * side * mn)); };
-  while (rest.length) {
-    const side = Math.min(Wd, Ht); let row = [rest[0]], k = 1;
-    while (k < rest.length && worst([...row, rest[k]], side) <= worst(row, side)) { row.push(rest[k]); k++; }
-    const s = row.reduce((a, i) => a + vals[i] * scale, 0);
-    if (Wd >= Ht) { const cw = s / Ht; let yy = Y; row.forEach((i) => { const hh = (vals[i] * scale) / cw; out.push({ i, x: X, y: yy, w: cw, h: hh }); yy += hh; }); X += cw; Wd -= cw; }
-    else { const ch = s / Wd; let xx = X; row.forEach((i) => { const ww = (vals[i] * scale) / ch; out.push({ i, x: xx, y: Y, w: ww, h: ch }); xx += ww; }); Y += ch; Ht -= ch; }
-    rest = rest.slice(k);
-  }
-  return out;
-}
-function smLayout(items, H) {
-  const v = (it) => Math.pow(it.cap, 0.62);   // 面積照市值，但壓一點，不然龍頭會吃掉整張圖
-  if (!items[0].sec) return smSquarify(items.map(v), 0, 0, 1, H).map((r) => ({ ...r, it: items[r.i], g: 0 }));
-  const secs = [...new Set(items.map((x) => x.sec))], out = [];
-  const blocks = smSquarify(secs.map((s) => items.filter((x) => x.sec === s).reduce((a, x) => a + v(x), 0)), 0, 0, 1, H);
-  blocks.forEach((b) => { const its = items.filter((x) => x.sec === secs[b.i]); smSquarify(its.map(v), b.x, b.y, b.w, b.h).forEach((r) => out.push({ ...r, it: its[r.i], g: b.i, sec: secs[b.i] })); });
-  return out;
-}
-function smCard() {
-  const tabs = [["tw", "台股"], ["us", "美股"], ["cr", "幣圈"]];
-  const seg = `<div class="seg">${tabs.map(([k, n]) => `<button type="button" class="${SM.m === k ? "on" : ""}" onclick="kbSM('${k}')">${n}</button>`).join("")}</div>`;
-  const d = smData();
-  if (!d) return `<div class="card" id="smCard"><h2>市場拼圖<span class="r"></span></h2>${seg}<div class="empty" style="margin-top:12px">${SM.m === "cr" ? (SM.crErr ? "幣價抓不到：" + esc(SM.crErr) : "讀取幣價中…") : R.loading ? "讀取市場資料中…" : "還沒有市場資料"}</div></div>`;
-  let held = new Set();
-  try { held = new Set(holdings().filter((h) => h.m === d.mk && h.sh > 0).map((h) => String(h.sym).toUpperCase())); } catch (e) {}
-  const N = SM.m === "cr" ? 30 : SM.m === "tw" ? 36 : 40, items = d.items.slice(0, N), HR = 1.08;
-  const cells = smLayout(items, HR), CW = 343;   // 估字級用的寬度（手機卡片內寬），實際用百分比排
-  const G = 1.5, GS = 3;   // 方塊間黑線、族群間黑線（px）
-  const edge = (r, k) => { // 族群邊界：該邊貼著別的族群就用粗線
-    if (!r.sec) return G;
-    const eps = 1e-6;
-    const same = cells.some((o) => o !== r && o.g !== r.g && (k === "l" ? Math.abs(o.x + o.w - r.x) < eps : k === "t" ? Math.abs(o.y + o.h - r.y) < eps : k === "r" ? Math.abs(r.x + r.w - o.x) < eps : Math.abs(r.y + r.h - o.y) < eps)
-      && (k === "l" || k === "r" ? o.y < r.y + r.h - eps && o.y + o.h > r.y + eps : o.x < r.x + r.w - eps && o.x + o.w > r.x + eps));
-    return same ? GS : G; };
-  const html = cells.map((r, n) => {
-    const it = r.it, fi = smFill(it.ch), bg = SM_STEPS[fi], wt = fi === 0 || fi === 6;
-    const pw = r.w * CW, ph = (r.h / HR) * CW * HR, zh = SM.m === "tw";
-    let nm = zh ? it.n : it.c; if (zh && nm.length * 11 > pw - 6) nm = it.c;
-    const fs = Math.max(9, Math.min(22, (pw - 8) / Math.max((zh && nm === it.n ? nm.length : nm.length * 0.66), 1.6), ph * 0.32));
-    const showN = pw >= 26 && ph >= 16, showP = ph >= fs * 1.15 + 15 && pw >= 40;
-    const h = held.has(String(it.c).toUpperCase()), on = SM.sel === n;
-    const st = `left:calc(${(r.x * 100).toFixed(3)}% + ${edge(r, "l") / 2}px);top:calc(${((r.y / HR) * 100).toFixed(3)}% + ${edge(r, "t") / 2}px);width:calc(${(r.w * 100).toFixed(3)}% - ${(edge(r, "l") + edge(r, "r")) / 2}px);height:calc(${((r.h / HR) * 100).toFixed(3)}% - ${(edge(r, "t") + edge(r, "b")) / 2}px);background:${bg};animation-delay:${(n * 0.018).toFixed(3)}s`;
-    return `<div class="q${wt ? " w" : ""}${on ? " on" : ""}" style="${st}" onclick="kbSMsel(${n})">${showN ? `<b class="${zh && nm === it.n ? "" : "en"}" style="font-size:${fs.toFixed(1)}px">${esc(nm)}</b>` : ""}${showP ? `<em style="font-size:${Math.max(9.5, Math.min(14, fs * 0.62)).toFixed(1)}px">${smPct(it.ch)}</em>` : ""}${h ? "<i></i>" : ""}</div>`;
-  }).join("");
-  const sel = cells[SM.sel];
-  let det;
-  if (sel) {
-    const it = sel.it, h = held.has(String(it.c).toUpperCase()), tn = isNum(it.tv) && it.cap > 0 && SM.m === "cr" ? (it.tv / it.cap * 100).toFixed(1) + "%" : null;
-    det = `<div class="smd"><div class="t"><b>${esc(SM.m === "tw" ? it.n : it.c)}</b><span>${esc(SM.m === "tw" ? it.c : it.n || "")}${it.sec ? "・" + esc(it.sec) : ""}・市值第 ${it.rank} 名</span>${h ? "<i>持有</i>" : ""}</div>
-      <div class="p"><b>${d.cur}${smPx(it.px)}<small style="font-size:14px;color:var(--muted);font-family:var(--f-body)">${d.unit}</small></b><em class="${it.ch >= 0 ? "up" : "down"}">${(it.ch >= 0 ? "▲" : "▼") + (isNum(it.ch) ? Math.abs(it.ch).toFixed(2) + "%" : "")}</em></div>
-      <div class="g"><div><small>市值</small><b>${d.cur}${smBig(it.cap)}</b></div><div><small>${SM.m === "cr" ? "24h 成交額" : "成交值"}</small><b>${d.cur}${smBig(it.tv)}</b></div><div><small>${tn ? "換手率" : "本益比"}</small><b>${tn || (isNum(it.pe) && it.pe > 0 ? it.pe.toFixed(1) : "－")}</b></div></div></div>`;
-  } else {
-    const mv = cells.filter((r) => isNum(r.it.ch)).sort((a, b) => Math.abs(b.it.ch) - Math.abs(a.it.ch))[0];
-    det = `<div class="smhint"><span>點一格看資料</span>${mv ? `<button type="button" class="chip" onclick="kbSMsel(${cells.indexOf(mv)})">漲跌最大 ${esc(SM.m === "tw" ? mv.it.n : mv.it.c)} <span class="${mv.it.ch >= 0 ? "up" : "down"}">${(mv.it.ch >= 0 ? "▲" : "▼") + Math.abs(mv.it.ch).toFixed(2)}%</span></button>` : ""}</div>`;
-  }
-  const leg = `<div class="smleg"><div class="sw"><span>跌</span><div class="sc">${SM_STEPS.map((c) => `<i style="background:${c}"></i>`).join("")}</div><span>漲</span></div><div class="hk"><i></i>持有</div><div class="hk"><i style="border:0;width:12px;height:12px;background:var(--blue)"></i>點選中</div></div>`;
-  const an = SM.anim; SM.anim = false; setTimeout(smFit, 0);
-  return `<div class="card" id="smCard"><h2>市場拼圖<span class="r">${esc(d.when)}</span></h2>${seg}
-    <div class="smw${an ? " an" : ""}">${html}</div>${leg}${det}
-    <p class="tiny" style="margin:10px 0 0">市值前 ${N} 名，方塊越大市值越大、顏色越深漲跌越大（超過 3%）${SM.m === "cr" ? "" : "；粗黑線圍起來的是同一個族群"}。顏色是${d.chLab}漲跌，只是把行情畫出來，不是買賣訊號。</p></div>`;
-}
-/* 畫完再量：字擠不下就縮，還是不行先收百分比、再收名稱（不讓字被切掉） */
-function smFit() {
-  document.querySelectorAll("#smCard .q").forEach((q) => {
-    const b = q.querySelector("b"), e = q.querySelector("em"), W = q.clientWidth - 6, H = q.clientHeight - 2;
-    if (!b) return;
-    let fs = parseFloat(b.style.fontSize) || 12;
-    while (b.scrollWidth > W && fs > 9) { fs -= 0.5; b.style.fontSize = fs + "px"; }
-    if (e) { let fe = parseFloat(e.style.fontSize) || 10; if (fe > fs * 0.8) { fe = Math.max(9, fs * 0.72); e.style.fontSize = fe + "px"; } if (e.scrollWidth > W || q.scrollHeight > q.clientHeight + 0.5) e.remove(); }
-    if (b.scrollWidth > W || b.offsetHeight > H) b.remove();
-  });
-}
-function smRedraw() { const el = document.getElementById("smCard"); if (el && L.tab === "recs") el.outerHTML = smCard(); }
-window.kbSM = (m) => { if (SM.m === m) return; SM.m = m; SM.sel = -1; SM.anim = true; try { localStorage.setItem("kbSmMode", m); } catch (e) {} smRedraw(); };
-window.kbSMsel = (k) => { SM.sel = SM.sel === k ? -1 : k; smRedraw(); };
+window.kbGxMode = (m) => {
+  if (GX.mode === m) return; GX.mode = m; GX.when = ""; try { localStorage.setItem("kbGxMode", m); } catch (e) {}
+  document.querySelectorAll("#gxCard [data-gx]").forEach((b) => b.classList.toggle("on", b.dataset.gx === m));
+  const w = document.getElementById("gxWhen"); if (w) w.textContent = "";
+  gxMount();
+};
 function radarItem(m, sym) {
   const d = m === "TW" ? R.tw : m === "US" ? R.us : null; if (!d) return null;
   const s = String(sym).toUpperCase();
@@ -1431,6 +1336,7 @@ function render() {
   $("#cam").style.display = t === "book" || t === "invest" ? "" : "none";
   $("#fab").setAttribute("aria-label", t === "book" ? "記一筆帳" : "記一筆交易");
   if (t === "book") renderBook(); else if (t === "invest") renderInvest(); else if (t === "recs") renderRecs(); else if (t === "game") renderGame(); else renderSettings();
+  gxMount();
   $$("details[data-k]").forEach((d) => d.addEventListener("toggle", () => { L.open = Object.assign({}, L.open); if (d.open) L.open[d.dataset.k] = 1; else delete L.open[d.dataset.k]; saveL(); }));
   paintSync();
 }
@@ -1662,7 +1568,7 @@ function renderRecs() {
   const hot = (d) => (d && d.sectors || []).filter((x) => isNum(x.rs4)).sort((a, b) => b.rs4 - a.rs4).slice(0, 5);
   const sig = (tw0 && tw0.signals || []).slice(0, 6);
   view.innerHTML = `
-  ${smCard()}
+  ${gxCard()}
   <div class="card"><h2>市場現況<span class="r">${sm ? esc((sm.generated || "").slice(5, 16)) : ""}</span></h2>
     ${R.err ? `<div class="empty">${esc(R.err)}</div>` : sm ? `<p style="margin:0 0 8px;font-weight:700">${esc(sm.headline || "")}</p>${(sm.watch || []).length ? `<ul style="margin:0;padding-left:18px">${sm.watch.map((w) => `<li class="tiny" style="color:var(--ink)">${esc(w)}</li>`).join("")}</ul>` : ""}` : `<div class="empty">${R.loading ? "讀取中…" : "沒有資料"}</div>`}
     ${R.macro ? `<div class="btns" style="margin-top:8px">${R.macro.stage && R.macro.stage.name ? `<span class="chip">債務週期 ${esc(R.macro.stage.name)}</span>` : ""}<span class="chip">資金風向 ${esc(R.macro.risk.label)}</span><span class="chip">大盤訊號 ${R.macro.tactical.on ? "偏弱" : "正常"}</span>${(R.macro.idx || []).map((i) => `<span class="chip">${esc(i.n)} ${i.below ? "跌破" : "站上"}週MA52</span>`).join("")}</div>` : ""}
