@@ -89,7 +89,7 @@ const CSS = `
 .gxroot.gxsel .gxback{opacity:1;pointer-events:auto}
 .gxroot .gxfoot .rp i{display:block;width:64px;height:3px;background:linear-gradient(90deg,#19e08a,#2a3a48 50%,#ff3348)}
 .gxroot svg.gxov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.gxroot .gxlb{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;will-change:transform;line-height:1;padding:0 0 4px;border-bottom:.75px solid rgba(200,225,245,.35)}
+.gxroot .gxlb{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;will-change:transform;line-height:1;padding:4px 7px 5px;background:rgba(3,6,12,.66);border-bottom:1px solid rgba(200,225,245,.4)}
 .gxroot .gxlb .s{font:500 12.5px/1 Jost,"Noto Sans TC",sans-serif;color:#fff;letter-spacing:.1em;text-shadow:0 0 8px #000,0 0 2px #000}
 .gxroot .gxlb .s.zh{font-family:"Noto Sans TC",sans-serif;font-weight:700;letter-spacing:.04em}
 .gxroot .gxlb .c{font:400 10.5px/1 Jost,sans-serif;margin-left:7px;letter-spacing:.04em;text-shadow:0 0 6px #000}
@@ -108,7 +108,7 @@ export async function mountCity(host, opt = {}) {
   const root = document.createElement("div"); root.className = "gxroot"; root.setAttribute("role", "img"); root.setAttribute("aria-label", MODES[mode][1]); root.style.setProperty("--gxacc", THEMES[mode].acc);
   root.innerHTML = `<div class="gxmsg">載入城市中…</div><svg class="gxov"></svg><div class="gxlbs"></div>
     <div class="gxfr"><i></i><i></i><i></i><i></i></div><div class="gxhud"></div>
-    <div class="gxfoot"><span>樓越高・市值越大</span><span class="rp">跌<i></i>漲</span></div>
+    <div class="gxfoot"><span>樓高＝市值・越亮＝漲跌越大</span><span class="rp">跌<i></i>漲</span></div>
     <button type="button" class="gxback"><svg width="11" height="11" viewBox="0 0 11 11"><path d="M1 4V1h3M10 4V1H7M1 7v3h3M10 7v3H7" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>回到全景</button>`;
   host.innerHTML = ""; host.appendChild(root);
   const $ = (s) => root.querySelector(s);
@@ -172,7 +172,9 @@ export async function mountCity(host, opt = {}) {
     const all = [center, ...coins], CITY = (RG + 0.6) * SP;
     const coinPos = (c, t, o) => o.set(c.x, c.h + 0.18, c.z);
     const UP = new THREE.Color("#ff3348"), DN = new THREE.Color("#19e08a"), FLAT = new THREE.Color("#a9c6e2");
-    const chCol = (c) => { const col = !isFinite(c.ch) || Math.abs(c.ch) < 0.05 ? FLAT : c.ch > 0 ? UP : DN, k = 0.55 + 0.9 * Math.min(Math.abs(c.ch || 0) / (mode === "cr" ? 10 : 6), 1); return [col.r * k, col.g * k, col.b * k]; };
+    const NEU = [0.16, 0.2, 0.27];   // 幾乎沒動的樓：中性的灰藍玻璃色；漲跌越大越紅／越綠、越亮，一眼就看到動最多的
+    const chCol = (c) => { if (!isFinite(c.ch) || Math.abs(c.ch) < 0.05) return NEU.slice(); const col = c.ch > 0 ? UP : DN, t = Math.min(Math.abs(c.ch) / (mode === "cr" ? 9 : 5), 1), m = 0.2 + 0.8 * Math.sqrt(t), k = 0.45 + 1.15 * t;
+      return [lerp(NEU[0], col.r, m) * k, lerp(NEU[1], col.g, m) * k, lerp(NEU[2], col.b, m) * k]; };
 
     // ── 地面：深色、街道細線、往外淡出 ──
     {
@@ -197,14 +199,13 @@ export async function mountCity(host, opt = {}) {
         void main(){vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix*instanceMatrix)*normal);vCol=aCol;vSeed=aSeed;vH=aH;gl_Position=projectionMatrix*viewMatrix*w;}`,
       fragmentShader: `uniform float uT;uniform vec3 uWin,uFog,uSky;varying vec3 vCol,vP,vN;varying float vSeed,vH;
         float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-        void main(){vec3 n=normalize(vN);vec3 base=vec3(.018,.024,.036);vec3 c;float dc=length(vP-cameraPosition),nearK=.25+.75*smoothstep(3.,16.,dc);   // 靠近時頂層光帶收暗，不會整片糊成亮綠
+        void main(){vec3 n=normalize(vN);vec3 base=vec3(.018,.024,.036);vec3 c;float dc=length(vP-cameraPosition),nearK=.25+.75*smoothstep(3.,16.,dc);float u=abs(n.x)>.5?vP.z:vP.x;vec2 g=vec2(u*3.4,vP.y*2.6);float far=smoothstep(.12,.42,max(fwidth(g.x),fwidth(g.y)));   // 微分要在 if 外面算，放在分支裡會變雜訊   // 靠近時頂層光帶收暗，不會整片糊成亮綠
           if(n.y>.5){c=base*2.+vCol*.13*nearK;}
-          else{float side=abs(n.x)>.5?.7:1.;float u=abs(n.x)>.5?vP.z:vP.x;
-            vec2 g=vec2(u*5.,vP.y*3.6);vec2 cl=floor(g),f=fract(g);
+          else{float side=abs(n.x)>.5?.7:1.;
+            vec2 cl=floor(g),f=fract(g);float sd=floor(vSeed*997.+.5);   // 種子先取整：內插的微小誤差經過雜湊會被放大成窗戶裡的雜點
             float win=step(.2,f.x)*step(f.x,.8)*step(.22,f.y)*step(f.y,.78);
-            float on=step(.42,h1(cl+vSeed*97.))*(.7+.3*sin(uT*.35+h1(cl*3.1)*40.));
-            float lit=.35+.65*h1(cl*1.7+vSeed);
-            float far=smoothstep(.12,.42,max(fwidth(g.x),fwidth(g.y)));   // 窗戶小於一個像素時改用平均亮度，遠看不會變成雜訊
+            float on=step(.42,h1(cl+sd*.37))*(.7+.3*sin(uT*.35+h1(cl*3.1)*40.));
+            float lit=.35+.65*h1(cl*1.7+sd*.53);
             float wl=mix(win*on*lit,.17,far);
             c=base*side+uSky*.05*(vP.y/(vH+1.))+wl*uWin*.42*side;
             float band=smoothstep(vH-.42,vH-.06,vP.y)*step(vP.y,vH-.03);
@@ -266,15 +267,17 @@ export async function mountCity(host, opt = {}) {
     }
 
     // ── 鏡頭：開場從街上升起拉遠，之後交給手指 ──
-    const cam = { az: 0.6, el: 0.52, dist: W < H ? 40 : 31, tg: new THREE.Vector3(0, 3.6, 0) };   // 自己管鏡頭：只左右轉，上下滑留給頁面捲動
-    const endR = cam.dist, INTRO = 3.4, EL0 = 0.52, HOME = new THREE.Vector3(0, 3.6, 0);
+    const cam = { az: 0.6, el: 0.62, dist: W < H ? 40 : 31, tg: new THREE.Vector3(0, 3.6, 0) };   // 自己管鏡頭：只左右轉，上下滑留給頁面捲動
+    const endR = cam.dist, INTRO = 3.4, EL0 = 0.62, HOME = new THREE.Vector3(0, 3.6, 0);
     let follow = null, fly = null;
     const tmp = new THREE.Vector3(), pv = new THREE.Vector3();
     const proj = (p) => { pv.copy(p).project(camera); return { x: (pv.x * 0.5 + 0.5) * W, y: (-pv.y * 0.5 + 0.5) * H, vis: pv.z < 1 && Math.abs(pv.x) < 1.15 && Math.abs(pv.y) < 1.15 }; };
 
     // ── 標籤 ──
     const lbWrap = $(".gxlbs"), ov = $("svg.gxov");
-    const labeled = coins.filter((c, i) => i < (W < 500 ? 6 : 10) || c.held);
+    const labeled = (() => { const nB = W < 500 ? 3 : 5, nM = W < 500 ? 2 : 3, pool = coins.slice(0, 80).filter((c) => isFinite(c.ch)), out = new Set(coins.slice(0, nB));   // 市值最大幾檔＋漲跌最大幾檔＋你持有的
+      pool.slice().sort((a, b) => b.ch - a.ch).slice(0, nM).forEach((c) => out.add(c)); pool.slice().sort((a, b) => a.ch - b.ch).slice(0, nM).forEach((c) => out.add(c));
+      coins.forEach((c) => c.held && out.add(c)); return coins.filter((c) => out.has(c)); })();
     const mkLb = (c, ctr) => { const d = document.createElement("div"); d.className = "gxlb" + (ctr ? " ctr" : "");
       d.innerHTML = `${c.held ? "<i></i>" : ""}<span class="s${zh ? " zh" : ""}${ctr ? " y" : ""}">${esc(lbl(c))}</span><span class="c ${c.ch >= 0 ? "u" : "d"}">${pct(c.ch)}</span>`; lbWrap.appendChild(d); return d; };
     labeled.forEach((c) => (c.el = mkLb(c)));
@@ -365,7 +368,7 @@ export async function mountCity(host, opt = {}) {
       const SL = [[14, -30], [-1, -30], [14, 14], [-1, 14], [14, -56], [-1, -56], [14, 40], [-1, 40]];   // -1＝放左邊
       const place = (el, wp, dim) => {   // 標籤記住上一次的位置，能用就不換；要換也用滑的，出現消失用淡入淡出
         const st = el._s || (el._s = { slot: -1, x: 0, y: 0, a: 0, init: false });
-        const s = proj(wp), want = la * (typeof dim === "number" ? dim : dim ? 0.25 : 1), bw = el.offsetWidth || 80, bh = 18;
+        const s = proj(wp), want = la * (typeof dim === "number" ? dim : dim ? 0.25 : 1), bw = el.offsetWidth || 80, bh = el.offsetHeight || 22;
         const ok = (k, loose) => { const [ox, oy] = SL[k], x = s.x + (ox < 0 ? -bw - 14 : ox), y = s.y + oy, e = loose ? 8 : 0, g = loose ? -10 : 6, gy = loose ? -7 : 4;   // 已經在顯示的標籤放寬條件，擦邊不讓位
           if (x < 12 - e || x + bw > W - 12 + e || y < 58 - e || y + bh > H - 36 + e) return null;
           if (boxes.some((b) => x < b.x + b.w + g && x + bw + g > b.x && y < b.y + b.h + gy && y + bh + gy > b.y)) return null; return [x, y]; };
