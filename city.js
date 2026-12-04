@@ -304,6 +304,20 @@ export async function mountCity(host, opt = {}) {
     { const ranked = coins.slice(0, 40).filter((c) => isFinite(c.ch)), up = ranked.slice().sort((a, b) => b.ch - a.ch)[0], dn = ranked.slice().sort((a, b) => a.ch - b.ch)[0], h = [center, ...coins].find((c) => c.held);
       const pk = (k, c) => c && { k, sym: c.sym, name: lbl(c), zh, ch: c.ch, chs: pct(c.ch) };
       if (opt.onInfo) opt.onInfo(`${data.src}・${data.when}`, [pk("漲最多", up), pk("跌最多", dn), h ? pk("你持有", h) : pk("中心", center)].filter(Boolean)); }
+      if (opt.onRank) {   // 族群排行條：市值加權漲跌（幣圈沒族群，改用市值層級＋迷因幣、AI 幣）
+        const L = all.filter((c) => isFinite(c.ch) && c.cap > 0), agg = (name, l) => { const cap = l.reduce((a, c) => a + c.cap, 0);
+          return { name, ch: l.reduce((a, c) => a + c.ch * c.cap, 0) / cap, up: l.filter((c) => c.ch > 0).length, dn: l.filter((c) => c.ch < 0).length, n: l.length,
+            top: l.slice().sort((a, b) => b.cap - a.cap).slice(0, 4).map((c) => ({ sym: c.sym, name: lbl(c), zh, ch: c.ch })) }; };
+        let rows;
+        if (mode === "cr") { const byR = L.slice().sort((a, b) => b.cap - a.cap);
+          rows = [["大型幣", byR.slice(0, 10)], ["中型幣", byR.slice(10, 30)], ["小型幣", byR.slice(30)],
+            ["迷因幣", L.filter((c) => /^(DOGE|SHIB|PEPE|WIF|BONK|FLOKI|TRUMP|BRETT|POPCAT|MOG|PENGU|FARTCOIN|SPX)$/.test(c.sym))],
+            ["AI 幣", L.filter((c) => /^(RENDER|FET|TAO|WLD|NEAR|VIRTUAL|AI16Z|ARKM|GRT|AKT|IO)$/.test(c.sym))]].filter(([, l]) => l.length).map(([n, l]) => agg(n, l)); }
+        else { const m = new Map(); L.forEach((c) => { const k = c.group || "其他"; if (!m.has(k)) m.set(k, []); m.get(k).push(c); });
+          let g = [...m.entries()].map(([k, l]) => [k, l, l.reduce((a, c) => a + c.cap, 0)]).sort((a, b) => b[2] - a[2]);
+          if (g.length > 8) g = [...g.slice(0, 7), ["其他", g.slice(7).flatMap((x) => x[1])]];
+          rows = g.map(([n, l]) => agg(n, l)); }
+        opt.onRank(rows.sort((a, b) => b.ch - a.ch)); }
 
     // ── 點星看資料 ──
     function showCard(c) {   // 資料卡交給頁面畫在銀河下方（不蓋在畫布上）

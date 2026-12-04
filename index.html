@@ -182,6 +182,23 @@ main,.card{min-width:0}
 .gxpk small{font-size:11px;color:var(--muted);line-height:1;letter-spacing:.08em}
 .gxpk b{font-size:15px;font-weight:700;line-height:1.1;max-width:100%;overflow:hidden;white-space:nowrap}
 .gxpk b.en{font-family:var(--f-num);font-weight:600;letter-spacing:.04em}
+.gxrk{margin-top:14px;border-top:1.5px solid var(--ink)}
+.gxrk .hd{display:flex;justify-content:space-between;align-items:baseline;padding:10px 0 4px;font-size:13px;font-weight:700}
+.gxrk .hd small{font-size:11px;font-weight:400;color:var(--muted)}
+.gxrk .row{display:grid;grid-template-columns:minmax(0,112px) 1fr 64px;align-items:center;gap:8px;width:100%;height:40px;padding:0;border:0;border-bottom:1px solid rgba(17,17,17,.12);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.gxrk .row.on{background:var(--chip)}
+.gxrk .row .n{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:2px}
+.gxrk .row .tr{position:relative;height:100%}
+.gxrk .row .tr::before{content:"";position:absolute;left:50%;top:8px;bottom:8px;width:1.5px;background:var(--ink)}
+.gxrk .row .tr i{position:absolute;top:13px;height:10px}
+.gxrk .row .tr s{position:absolute;left:0;right:0;bottom:6px;height:3px;display:flex;text-decoration:none;opacity:.5}
+.gxrk .row .tr s b{display:block;height:3px}
+.gxrk .row .v{text-align:right;font-family:var(--f-num);font-weight:600;font-size:14px;font-variant-numeric:tabular-nums lining-nums;padding-right:2px}
+.gxrk .gxsub{border-bottom:1px solid rgba(17,17,17,.12);background:var(--chip);padding:2px 0 6px}
+.gxrk .gxsub button{display:flex;justify-content:space-between;align-items:center;width:100%;height:30px;padding:0 10px 0 16px;border:0;background:none;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.gxrk .gxsub button b{font-weight:500}.gxrk .gxsub button b.en{font-family:var(--f-num);letter-spacing:.04em}
+.gxrk .gxsub button em{font-style:normal;font-family:var(--f-num);font-weight:500;font-variant-numeric:tabular-nums}
+.gxrk .gxsub button span{margin-left:auto;margin-right:10px;font-size:11px;color:var(--muted)}
 .gxpk em{font-style:normal;font-family:var(--f-num);font-weight:500;font-size:13px;line-height:1}
 .gxhint{font-size:12px;color:var(--muted);margin-top:8px;text-align:center}
 .aiout{white-space:pre-wrap;font-size:14px;background:var(--paper);border-left:4px solid var(--blue);padding:10px 12px}
@@ -1021,9 +1038,20 @@ const GX = { sel: null, mode: (() => { try { return localStorage.getItem("kbGxMo
 function gxCard() {
   return `<div class="card" id="gxCard"><h2>市場城市<span class="r" id="gxWhen">${esc(GX.when)}</span></h2>
     <div class="seg">${[["tw", "台股"], ["us", "美股"], ["cr", "幣圈"]].map(([k, n]) => `<button type="button" data-gx="${k}" class="${GX.mode === k ? "on" : ""}" onclick="kbGxMode('${k}')">${n}</button>`).join("")}</div>
-    <div class="gxslot" id="gxSlot"></div><div id="gxDetail">${gxDetail()}</div>
+    <div class="gxslot" id="gxSlot"></div><div id="gxDetail">${gxDetail()}</div><div id="gxRank">${gxRank()}</div>
     <p class="tiny" style="margin:10px 0 0">每棟樓是一檔，樓越高市值越大；台股、美股依族群分成幾個街區，市值越大蓋得越靠中間；樓頂燈紅漲綠跌、燈在閃＝交易特別熱，你持有的樓頂有黃色光柱，右上「只看持股」可以只亮你持有的。只是把行情畫出來，不是買賣訊號。</p></div>`;
 }
+function gxRank() {   // 族群排行條：往右漲、往左跌；細線＝漲跌家數比；點一列展開前幾檔，點個股城市飛過去
+  const rows = GX.rank || []; if (!rows.length) return "";
+  const mx = Math.max(...rows.map((r) => Math.abs(r.ch)), 0.5), A = (ch) => Math.min(Math.abs(ch) / mx, 1);
+  return `<div class="gxrk"><div class="hd">${GX.mode === "cr" ? "幣圈分組強弱" : "族群強弱"}<small>${GX.mode === "cr" ? "大型＝市值前 10・中型＝11–30・點一列看個別幣" : "市值加權漲跌・點一列看個股"}</small></div>${rows.map((r, i) => {
+    const w = A(r.ch) * 48, n = r.up + r.dn || 1, on = GX.rkOpen === r.name, c = r.ch >= 0 ? "var(--up)" : "var(--down)";
+    return `<button type="button" class="row${on ? " on" : ""}" onclick="kbGxRk(${i})"><span class="n">${esc(r.name)}</span><span class="tr"><i style="${r.ch >= 0 ? "left:50%" : "right:50%"};width:${w.toFixed(1)}%;background:${c};opacity:${(0.45 + 0.55 * A(r.ch)).toFixed(2)}"></i><s><b style="flex:${r.dn / n};background:var(--down)"></b><b style="flex:${r.up / n};background:var(--up)"></b></s></span><span class="v ${r.ch >= 0 ? "up" : "down"}">${r.ch >= 0 ? "+" : "−"}${Math.abs(r.ch).toFixed(2)}%</span></button>`
+      + (on ? `<div class="gxsub">${r.top.map((t) => `<button type="button" onclick="kbGxGo('${esc(t.sym)}')"><b class="${t.zh ? "" : "en"}">${esc(t.name)}</b><span>看這棟</span><em class="${t.ch >= 0 ? "up" : "down"}">${t.ch >= 0 ? "+" : "−"}${Math.abs(t.ch).toFixed(2)}%</em></button>`).join("")}</div>` : "");
+  }).join("")}</div>`;
+}
+window.kbGxRk = (i) => { const r = (GX.rank || [])[i]; if (!r) return; GX.rkOpen = GX.rkOpen === r.name ? null : r.name; const e = document.getElementById("gxRank"); if (e) e.innerHTML = gxRank(); };
+window.kbGxGo = (sym) => { const s = document.getElementById("gxSlot"); if (s) s.scrollIntoView({ behavior: "smooth", block: "center" }); kbGxPick(sym); };
 function gxDetail() {
   const d = GX.sel;
   if (!d) return (GX.picks && GX.picks.length ? `<div class="gxpk">${GX.picks.map((p) => `<button type="button" onclick="kbGxPick('${esc(p.sym)}')"><small>${esc(p.k)}</small><b class="${p.zh ? "" : "en"}">${esc(p.name)}</b><em class="${p.ch >= 0 ? "up" : "down"}">${p.ch >= 0 ? "▲" : "▼"}${isNum(p.ch) ? Math.abs(p.ch).toFixed(2) + "%" : ""}</em></button>`).join("")}</div>` : "") + `<p class="gxhint">左右拖轉・兩指縮放・點一棟樓看資料</p>`;
@@ -1040,11 +1068,11 @@ function gxMount() {
   const key = GX.mode + ":" + (GX.mode === "cr" ? "cr" : d ? d.updated || "1" : "none");
   if (GX.key === key && (GX.pending || (GX.ctl && !GX.ctl.failed))) { if (GX.ctl) GX.ctl.resume(); return; }   // 同一個市場已經在跑或正在載入
   if (GX.mode !== "cr" && !d) return;   // 市場資料還沒到，等下次重畫
-  GX.key = key; GX.sel = null; GX.picks = []; { const e = document.getElementById("gxDetail"); if (e) e.innerHTML = gxDetail(); } if (GX.ctl) { GX.ctl.destroy(); GX.ctl = null; }
+  GX.key = key; GX.sel = null; GX.picks = []; GX.rank = []; GX.rkOpen = null; { const e = document.getElementById("gxRank"); if (e) e.innerHTML = ""; } { const e = document.getElementById("gxDetail"); if (e) e.innerHTML = gxDetail(); } if (GX.ctl) { GX.ctl.destroy(); GX.ctl = null; }
   const held = { tw: [], us: [], cr: [] };
   try { holdings().filter((h) => h.sh > 0).forEach((h) => { const k = h.m === "TW" ? "tw" : h.m === "US" ? "us" : h.m === "CR" ? "cr" : null; if (k) held[k].push(h.sym); }); } catch (e) {}
   const my = ++GX.busy; GX.pending = true;
-  import("./city.js").then((m) => m.mountCity(GX.host, { mode: GX.mode, held, tw: R.tw, us: R.us, onInfo: (t, picks) => { GX.when = t; GX.picks = picks || []; const e = document.getElementById("gxWhen"); if (e) e.textContent = t; const g = document.getElementById("gxDetail"); if (g && !GX.sel) g.innerHTML = gxDetail(); },
+  import("./city.js").then((m) => m.mountCity(GX.host, { mode: GX.mode, held, tw: R.tw, us: R.us, onRank: (rows) => { GX.rank = rows; const e = document.getElementById("gxRank"); if (e) e.innerHTML = gxRank(); }, onInfo: (t, picks) => { GX.when = t; GX.picks = picks || []; const e = document.getElementById("gxWhen"); if (e) e.textContent = t; const g = document.getElementById("gxDetail"); if (g && !GX.sel) g.innerHTML = gxDetail(); },
       onSelect: (d) => { GX.sel = d; const e = document.getElementById("gxDetail"); if (e) e.innerHTML = gxDetail(); } }))
     .then((c) => { if (my !== GX.busy) { c.destroy(); return; } GX.pending = false; GX.ctl = c; })
     .catch((e) => { if (my === GX.busy) GX.pending = false; GX.key = ""; GX.host.innerHTML = `<div style="color:#8fa6bd;font-size:13px;padding:20px;text-align:center">城市載入失敗：${esc(e.message || e)}</div>`; });
